@@ -62,7 +62,7 @@ How the net figures are computed, from `sales_order` in the base currency:
 
 ![Per day, October: the daylight saving change on the 25th](docs/images/by-day.png)
 
-![Per status and per payment method](docs/images/by-status.png)
+![Per status](docs/images/by-status.png)
 
 ## Export
 
