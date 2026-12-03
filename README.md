@@ -1,13 +1,17 @@
-# All Orders Report for Magento 2
+# All Orders Report
 
-Free Magento 2 module by [Slova](https://slova.tech). Adds **Reports > Sales > All Orders**: what was
-ordered in any date range, every order status included, read live from the orders.
+Free Magento 2 extension by [Slova](https://slova.tech) · `slova/module-all-orders-report` · Magento Open Source and Adobe Commerce 2.4.8 and 2.4.9 · PHP 8.3 – 8.5 · MIT
 
-Magento's own *Reports > Sales > Orders* skips orders in the `new` and `pending_payment` states
-(`o.state NOT IN (pending_payment, new)` in `Magento\Sales\Model\ResourceModel\Report\Order\Createdat`),
-so cash-on-delivery orders that are not invoiced yet and card orders waiting for payment never show up.
-It also reads aggregated tables that are only as fresh as the last *Refresh Statistics*.
-This report has neither limit.
+All Orders Report adds one page to the Admin, **Reports → Sales → All Orders**, that tells you what your store sold in any date range: how many orders, how many units, the products and the shipping without VAT, the VAT, the total, the discounts given, what has been paid and what has been refunded. It counts **every order status**, including orders that are not invoiced yet, and it reads the orders directly, so the figures are right the moment an order is placed. Group them per day, month or year, and see the same figures per order status and per payment method. Export to CSV or Excel. No account, no external service, nothing on the storefront.
+
+![Reports → Sales → All Orders, per month](docs/images/by-month.png)
+
+## Why
+
+Magento's own *Reports → Sales → Orders* leaves out orders in the `new` and `pending_payment` states
+(`o.state NOT IN (pending_payment, new)` in `Magento\Sales\Model\ResourceModel\Report\Order\Createdat`):
+cash-on-delivery orders that are not invoiced yet and card orders waiting for payment never show up. It also
+reads aggregated tables that are only as fresh as the last *Refresh Statistics*. This report has neither limit.
 
 ## Installation
 
@@ -15,17 +19,28 @@ This report has neither limit.
 composer require slova/module-all-orders-report
 bin/magento module:enable Slova_SalesReport
 bin/magento setup:upgrade
-bin/magento setup:di:compile                                  # production mode
-bin/magento setup:static-content:deploy --area adminhtml      # production mode, with your admin locales
+bin/magento setup:di:compile                  # production mode
+bin/magento setup:static-content:deploy       # production mode
 bin/magento cache:flush
 ```
 
 The package is `slova/module-all-orders-report`; the Magento module inside it is `Slova_SalesReport`.
+Nothing to configure: open **Reports → Sales → All Orders**.
 
-## What it shows
+## What it does
 
-For the chosen range (store-local days, daylight saving handled), grouped per day, month or year, then
-per order status and per payment method:
+- **Every order, any date range**, with quick ranges: Today, Last 7 days, This month, Last month, This year, Last year.
+- **Per day, per month or per year**, empty periods shown as zero rows, and a totals row.
+- **Per status and per payment method** for the same range.
+- **Net figures that add up** on every row: products without VAT (after discounts) + shipping without VAT + VAT = total, whether catalog prices include VAT or not.
+- **Canceled orders out by default**, one tick away. Only statuses your orders actually have are listed.
+- **Store-local days**, daylight saving changes included; a store view filter when there is more than one.
+- **CSV and Excel export** of what you are looking at.
+- **Own ACL resource** `Slova_SalesReport::all_orders` (*Reports → Sales → All Orders (Slova)*).
+
+![The filter](docs/images/filters.png)
+
+## The columns
 
 | Column | Meaning |
 |---|---|
@@ -35,34 +50,31 @@ per order status and per payment method:
 | Shipping excl. VAT | Shipping after shipping discounts, without VAT |
 | VAT | VAT on products and shipping |
 | Total | Grand total: products + shipping + VAT |
-| Discounts excl. VAT | Discounts given (already taken off the products) |
+| Discounts excl. VAT | Discounts given, without VAT (already taken off the products) |
 | Paid so far | `total_paid` (invoiced as paid) |
 | Refunded amount | `total_refunded` (credit memos) |
 
-The first six columns add up: products + shipping + VAT = total, whether catalog prices include VAT or
-not (the VAT hidden in a discount, Magento's "discount tax compensation", is accounted for).
+How the net figures are computed, from `sales_order` in the base currency:
 
-Amounts are in the base currency. Stores with different base currencies per website: filter by store
-view, otherwise the figures of the currencies are added together.
+- shipping excl. VAT = shipping amount − shipping discount + the VAT hidden in that discount
+- products excl. VAT = grand total − VAT − shipping excl. VAT
+- discounts excl. VAT = discount amount − the VAT hidden in it (Magento's *discount tax compensation*)
 
-## Filters
+![Per day, October: the daylight saving change on the 25th](docs/images/by-day.png)
 
-- First and last day, with quick ranges (today, last 7 days, this/last month, this/last year).
-- Order statuses: only statuses that orders actually have are listed. By default every status except the
-  ones assigned to the *canceled* state. Nothing ticked = every status.
-- Store view (shown only when there is more than one).
+![Per status and per payment method](docs/images/by-status.png)
 
 ## Export
 
-- **CSV**: UTF-8 with BOM. Follows the admin user's locale so Excel opens it right: `;` and decimal comma
-  where the locale writes decimals with a comma (ro_RO, de_DE, fr_FR…), otherwise `,` and decimal point.
+- **CSV**: UTF-8 with BOM, laid out for Excel in the Admin user's language: `;` and decimal comma where the locale writes decimals with a comma (ro_RO, de_DE, fr_FR…), otherwise `,` and decimal point.
 - **Excel XML** (SpreadsheetML 2003): numbers typed, opens correctly in any locale.
 
-## Permissions
+## Good to know
 
-ACL resource `Slova_SalesReport::all_orders` (Reports > Sales > All Orders (Slova)).
+- Orders are counted by the date they were placed, not by invoice date.
+- Amounts are in the base currency. With different base currencies per website, filter by store view.
+- No database tables, no cron, no storefront output. Uninstall: `module:disable`, `composer remove`, `setup:upgrade`.
 
-## Compatibility
+## Support
 
-Written for Magento Open Source / Adobe Commerce 2.4.8 and 2.4.9, PHP 8.3–8.5; tested so far on
-2.4.8-p5 with PHP 8.4. No database tables, no cron.
+contact@slova.tech · [slova.tech](https://slova.tech)

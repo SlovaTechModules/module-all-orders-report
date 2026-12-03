@@ -21,7 +21,7 @@ class LocalTimeTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->localTime = new LocalTime($this->createMock(TimezoneInterface::class));
+        $this->localTime = new LocalTime($this->createStub(TimezoneInterface::class));
         $this->bucharest = new DateTimeZone('Europe/Bucharest');
     }
 
