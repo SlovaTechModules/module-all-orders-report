@@ -1,13 +1,26 @@
-# Slova_SalesReport
+# All Orders Report for Magento 2
 
-**Reports > Sales > All Orders**: what was ordered in any date range, every order status included, read
-live from the orders.
+Free Magento 2 module by [Slova](https://slova.tech). Adds **Reports > Sales > All Orders**: what was
+ordered in any date range, every order status included, read live from the orders.
 
 Magento's own *Reports > Sales > Orders* skips orders in the `new` and `pending_payment` states
 (`o.state NOT IN (pending_payment, new)` in `Magento\Sales\Model\ResourceModel\Report\Order\Createdat`),
 so cash-on-delivery orders that are not invoiced yet and card orders waiting for payment never show up.
 It also reads aggregated tables that are only as fresh as the last *Refresh Statistics*.
 This report has neither limit.
+
+## Installation
+
+```sh
+composer require slova/module-all-orders-report
+bin/magento module:enable Slova_SalesReport
+bin/magento setup:upgrade
+bin/magento setup:di:compile                                  # production mode
+bin/magento setup:static-content:deploy --area adminhtml      # production mode, with your admin locales
+bin/magento cache:flush
+```
+
+The package is `slova/module-all-orders-report`; the Magento module inside it is `Slova_SalesReport`.
 
 ## What it shows
 
