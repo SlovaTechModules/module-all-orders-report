@@ -28,6 +28,13 @@ $renderTable = static function (string $firstHeading, array $rows, ?array $total
     ?>
     <div class="slova-sr__table-wrap">
         <table class="data-grid slova-sr__table">
+            <colgroup>
+                <col class="slova-sr__col-label">
+                <?php foreach (array_keys($headings) as $column): ?>
+                    <col class="<?= in_array($column, ['orders', 'qty'], true)
+                        ? 'slova-sr__col-count' : 'slova-sr__col-amount' ?>">
+                <?php endforeach; ?>
+            </colgroup>
             <thead>
             <tr>
                 <th class="data-grid-th slova-sr__label"><?= $escaper->escapeHtml($firstHeading) ?></th>
