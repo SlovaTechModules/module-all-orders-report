@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Slova_SalesReport
+ * Copyright © Slova. All rights reserved.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="Slova_SalesReport::all_orders" title="All Orders" translate="title" module="Slova_SalesReport"
+             sortOrder="15" parent="Magento_Reports::report_salesroot" resource="Slova_SalesReport::all_orders"
+             action="slova_salesreport/orders/index"/>
+    </menu>
+</config>

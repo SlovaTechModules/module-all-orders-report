@@ -1,0 +1,276 @@
+<?php
+/**
+ * Slova_SalesReport
+ * Copyright © Slova. All rights reserved.
+ */
+
+declare(strict_types=1);
+
+namespace Slova\SalesReport\ViewModel;
+
+use DateTimeImmutable;
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\App\RequestInterface;
+use Magento\Framework\Phrase;
+use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Magento\Store\Model\StoreManagerInterface;
+use Slova\SalesReport\Model\Columns;
+use Slova\SalesReport\Model\FilterResolver;
+use Slova\SalesReport\Model\Formatter;
+use Slova\SalesReport\Model\LocalTime;
+use Slova\SalesReport\Model\ReportFilter;
+use Slova\SalesReport\Model\ReportProvider;
+use Slova\SalesReport\Model\ReportResult;
+use Slova\SalesReport\Model\StatusSource;
+
+/**
+ * Everything report.phtml shows.
+ */
+class Report implements ArgumentInterface
+{
+    private ?ReportFilter $filter = null;
+    private ?ReportResult $result = null;
+
+    /**
+     * @param RequestInterface $request
+     * @param FilterResolver $filterResolver
+     * @param ReportProvider $reportProvider
+     * @param StatusSource $statusSource
+     * @param Columns $columns
+     * @param Formatter $formatter
+     * @param LocalTime $localTime
+     * @param StoreManagerInterface $storeManager
+     * @param UrlInterface $url
+     */
+    public function __construct(
+        private readonly RequestInterface $request,
+        private readonly FilterResolver $filterResolver,
+        private readonly ReportProvider $reportProvider,
+        private readonly StatusSource $statusSource,
+        private readonly Columns $columns,
+        private readonly Formatter $formatter,
+        private readonly LocalTime $localTime,
+        private readonly StoreManagerInterface $storeManager,
+        private readonly UrlInterface $url
+    ) {
+    }
+
+    /**
+     * @return ReportFilter
+     */
+    public function getFilter(): ReportFilter
+    {
+        return $this->filter ??= $this->filterResolver->resolve($this->request);
+    }
+
+    /**
+     * @return ReportResult
+     */
+    public function getResult(): ReportResult
+    {
+        return $this->result ??= $this->reportProvider->fetch($this->getFilter());
+    }
+
+    /**
+     * @return array<string, Phrase>
+     */
+    public function getHeadings(): array
+    {
+        return $this->columns->getHeadings();
+    }
+
+    /**
+     * @param string $column
+     * @return string
+     */
+    public function getHint(string $column): string
+    {
+        return (string)($this->columns->getHints()[$column] ?? '');
+    }
+
+    /**
+     * Columns after the total, drawn lighter (extra information, not part of the sum).
+     *
+     * @param string $column
+     * @return bool
+     */
+    public function isSecondary(string $column): bool
+    {
+        return in_array($column, ['discount_net', 'paid', 'refunded'], true);
+    }
+
+    /**
+     * @param string $column
+     * @param float|int $value
+     * @return string
+     */
+    public function formatCell(string $column, float|int $value): string
+    {
+        if ($column === 'orders') {
+            return (string)(int)$value;
+        }
+
+        return $this->columns->isAmount($column)
+            ? $this->formatter->amount($value)
+            : $this->formatter->quantity($value);
+    }
+
+    /**
+     * Extra classes of a column's cells: secondary columns are lighter, the first of them has a divider.
+     *
+     * @param string $column
+     * @return string
+     */
+    public function getCellClass(string $column): string
+    {
+        $class = $this->isSecondary($column) ? ' slova-sr__secondary' : '';
+
+        return $column === 'discount_net' ? $class . ' slova-sr__split' : $class;
+    }
+
+    /**
+     * @param string $key
+     * @return string
+     */
+    public function formatPeriod(string $key): string
+    {
+        return $this->formatter->period($key, $this->getFilter()->period);
+    }
+
+    /**
+     * True for weekend days in the day view (drawn shaded).
+     *
+     * @param string $key
+     * @return bool
+     */
+    public function isWeekend(string $key): bool
+    {
+        return $this->getFilter()->period === ReportFilter::PERIOD_DAY
+            && (int)(new DateTimeImmutable($key))->format('N') >= 6;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getStatusOptions(): array
+    {
+        return $this->statusSource->getLabels();
+    }
+
+    /**
+     * @param string $code
+     * @return bool
+     */
+    public function isStatusSelected(string $code): bool
+    {
+        $statuses = $this->getFilter()->statuses;
+
+        return !$statuses || in_array($code, $statuses, true);
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getCanceledStatuses(): array
+    {
+        return $this->statusSource->getCanceledStatuses();
+    }
+
+    /**
+     * Store views for the filter; empty when there is only one (no select then).
+     *
+     * @return array<int, string>
+     */
+    public function getStoreOptions(): array
+    {
+        if ($this->storeManager->isSingleStoreMode()) {
+            return [];
+        }
+        $options = [];
+        foreach ($this->storeManager->getStores() as $store) {
+            $options[(int)$store->getId()] = $store->getWebsite()->getName() . ' / ' . $store->getName();
+        }
+
+        return count($options) > 1 ? $options : [];
+    }
+
+    /**
+     * @return array<string, Phrase>
+     */
+    public function getPeriodOptions(): array
+    {
+        return [
+            ReportFilter::PERIOD_DAY => __('Per day'),
+            ReportFilter::PERIOD_MONTH => __('Per month'),
+            ReportFilter::PERIOD_YEAR => __('Per year'),
+        ];
+    }
+
+    /**
+     * One-click ranges: label => [from, to]. "Last month" and "Last year" are whole periods.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public function getQuickRanges(): array
+    {
+        $today = new DateTimeImmutable($this->localTime->today($this->localTime->getZone()));
+        $lastMonth = $today->modify('first day of last month');
+
+        return [
+            (string)__('Today') => [$today->format('Y-m-d'), $today->format('Y-m-d')],
+            (string)__('Last 7 days') => [$today->modify('-6 days')->format('Y-m-d'), $today->format('Y-m-d')],
+            (string)__('This month') => [$today->format('Y-m-01'), $today->format('Y-m-d')],
+            (string)__('Last month') => [$lastMonth->format('Y-m-d'), $lastMonth->format('Y-m-t')],
+            (string)__('This year') => [$today->format('Y-01-01'), $today->format('Y-m-d')],
+            (string)__('Last year') => [
+                $today->modify('-1 year')->format('Y-01-01'),
+                $today->modify('-1 year')->format('Y-12-31'),
+            ],
+        ];
+    }
+
+    /**
+     * Link to a quick range, keeping the other filters.
+     *
+     * @param string $from
+     * @param string $to
+     * @return string
+     */
+    public function getRangeUrl(string $from, string $to): string
+    {
+        $query = ['from' => $from, 'to' => $to] + $this->getFilter()->toQuery();
+
+        return $this->url->getUrl('slova_salesreport/orders/index', ['_query' => $query]);
+    }
+
+    /**
+     * Is this quick range the one shown now?
+     *
+     * @param string $from
+     * @param string $to
+     * @return bool
+     */
+    public function isCurrentRange(string $from, string $to): bool
+    {
+        return $this->getFilter()->from === $from && $this->getFilter()->to === $to;
+    }
+
+    /**
+     * @return string
+     */
+    public function getFormUrl(): string
+    {
+        return $this->url->getUrl('slova_salesreport/orders/index');
+    }
+
+    /**
+     * @param string $format csv|xml
+     * @return string
+     */
+    public function getExportUrl(string $format): string
+    {
+        $query = ['format' => $format] + $this->getFilter()->toQuery();
+
+        return $this->url->getUrl('slova_salesreport/orders/export', ['_query' => $query]);
+    }
+}

@@ -1,0 +1,65 @@
+<?php
+/**
+ * Slova_SalesReport
+ * Copyright © Slova. All rights reserved.
+ */
+
+declare(strict_types=1);
+
+namespace Slova\SalesReport\Model;
+
+use Magento\Framework\Phrase;
+
+/**
+ * Headings of the report columns, shared by the page and the exports.
+ */
+class Columns
+{
+    /**
+     * @return array<string, Phrase>
+     */
+    public function getHeadings(): array
+    {
+        return [
+            'orders' => __('Order count'),
+            'qty' => __('Units'),
+            'products_net' => __('Products excl. VAT'),
+            'shipping_net' => __('Shipping excl. VAT'),
+            'tax' => __('VAT'),
+            'grand_total' => __('Total'),
+            'discount_net' => __('Discounts excl. VAT'),
+            'paid' => __('Paid so far'),
+            'refunded' => __('Refunded amount'),
+        ];
+    }
+
+    /**
+     * Explanations shown as tooltips on the headings.
+     *
+     * @return array<string, Phrase>
+     */
+    public function getHints(): array
+    {
+        return [
+            'qty' => __('Units ordered.'),
+            'products_net' => __('Products after discounts, without VAT.'),
+            'shipping_net' => __('Shipping after shipping discounts, without VAT.'),
+            'tax' => __('VAT on products and shipping.'),
+            'grand_total' => __('What the customers were asked to pay. Products + shipping + VAT = total.'),
+            'discount_net' => __('Discounts given, without VAT. Already taken off the products.'),
+            'paid' => __('Invoiced as paid so far.'),
+            'refunded' => __('Refunded with credit memos.'),
+        ];
+    }
+
+    /**
+     * Columns that hold money (the others are counts).
+     *
+     * @param string $column
+     * @return bool
+     */
+    public function isAmount(string $column): bool
+    {
+        return !in_array($column, ['orders', 'qty'], true);
+    }
+}

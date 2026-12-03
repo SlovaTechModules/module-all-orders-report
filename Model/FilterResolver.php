@@ -1,0 +1,115 @@
+<?php
+/**
+ * Slova_SalesReport
+ * Copyright © Slova. All rights reserved.
+ */
+
+declare(strict_types=1);
+
+namespace Slova\SalesReport\Model;
+
+use DateTimeImmutable;
+use Magento\Framework\App\RequestInterface;
+use Magento\Store\Model\StoreManagerInterface;
+
+/**
+ * Reads the report filter from the request; anything missing or malformed falls back to a default.
+ *
+ * Default: this month so far, by day, every status except the canceled ones, all store views.
+ */
+class FilterResolver
+{
+    /**
+     * @param LocalTime $localTime
+     * @param StatusSource $statusSource
+     * @param StoreManagerInterface $storeManager
+     */
+    public function __construct(
+        private readonly LocalTime $localTime,
+        private readonly StatusSource $statusSource,
+        private readonly StoreManagerInterface $storeManager
+    ) {
+    }
+
+    /**
+     * @param RequestInterface $request
+     * @return ReportFilter
+     */
+    public function resolve(RequestInterface $request): ReportFilter
+    {
+        $today = $this->localTime->today($this->localTime->getZone());
+
+        $to = $this->date($request->getParam('to')) ?? $today;
+        $from = $this->date($request->getParam('from')) ?? substr($to, 0, 8) . '01';
+        if ($from > $to) {
+            [$from, $to] = [$to, $from];
+        }
+
+        $period = (string)$request->getParam('period');
+        if (!in_array($period, ReportFilter::PERIODS, true)) {
+            $period = ReportFilter::PERIOD_DAY;
+        }
+
+        return new ReportFilter($from, $to, $period, $this->statuses($request), $this->storeId($request));
+    }
+
+    /**
+     * A valid Y-m-d date, or null.
+     *
+     * @param mixed $value
+     * @return string|null
+     */
+    private function date(mixed $value): ?string
+    {
+        if (!is_string($value) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m)) {
+            return null;
+        }
+        if (!checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+            return null;
+        }
+
+        return (new DateTimeImmutable($value))->format('Y-m-d');
+    }
+
+    /**
+     * Statuses ticked in the form. On the first visit (form not applied yet) the default selection;
+     * an applied form with nothing ticked means every status.
+     *
+     * @param RequestInterface $request
+     * @return string[]
+     */
+    private function statuses(RequestInterface $request): array
+    {
+        if (!$request->getParam('applied')) {
+            return $this->statusSource->getDefaultStatuses();
+        }
+
+        $known = $this->statusSource->getLabels();
+        $ticked = (array)$request->getParam('status', []);
+        $statuses = array_values(array_filter(
+            array_map('strval', $ticked),
+            static fn (string $code): bool => isset($known[$code])
+        ));
+
+        return count($statuses) === count($known) ? [] : $statuses;
+    }
+
+    /**
+     * @param RequestInterface $request
+     * @return int|null
+     */
+    private function storeId(RequestInterface $request): ?int
+    {
+        $storeId = (int)$request->getParam('store');
+        if ($storeId <= 0) {
+            return null;
+        }
+        foreach ($this->storeManager->getStores() as $store) {
+            if ((int)$store->getId() === $storeId) {
+                return $storeId;
+            }
+        }
+
+        return null;
+    }
+}
