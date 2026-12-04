@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Slova_SalesReport
+ * Copyright © Slova. All rights reserved.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- Payment method code => marketplace name, for the By channel table. Add other connectors
+         with the same type and argument in a di.xml of your own module. -->
+    <type name="Slova\SalesReport\Model\ChannelSource">
+        <arguments>
+            <argument name="marketplaces" xsi:type="array">
+                <item name="slova_trendyol" xsi:type="string">Trendyol</item>
+                <item name="slova_emag" xsi:type="string">eMAG</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

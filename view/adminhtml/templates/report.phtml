@@ -58,7 +58,7 @@ $renderTable = static function (string $firstHeading, array $rows, ?array $total
             <?php foreach ($rows as $row): ?>
                 <?php
                 $classes = [];
-                if ($periods && !$row['orders']) {
+                if (!$row['orders']) {
                     $classes[] = 'slova-sr__row--zero';
                 }
                 if ($periods && $viewModel->isWeekend($row['key'])) {
@@ -181,6 +181,11 @@ $renderTable = static function (string $firstHeading, array $rows, ?array $total
 
     <h2 class="slova-sr__heading"><?= $escaper->escapeHtml(__('By period')) ?></h2>
     <?php $renderTable((string)__('Period'), $result->periods, $result->totals, true); ?>
+
+    <?php if ($result->channels): ?>
+        <h2 class="slova-sr__heading"><?= $escaper->escapeHtml(__('By channel')) ?></h2>
+        <?php $renderTable((string)__('Channel'), $result->channels, null, false); ?>
+    <?php endif; ?>
 
     <h2 class="slova-sr__heading"><?= $escaper->escapeHtml(__('By status')) ?></h2>
     <?php $renderTable((string)__('Status'), $result->statuses, null, false); ?>

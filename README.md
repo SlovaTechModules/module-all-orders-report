@@ -2,7 +2,7 @@
 
 Free Magento 2 extension by [Slova](https://slova.tech) · `slova/module-all-orders-report` · Magento Open Source and Adobe Commerce 2.4.8 and 2.4.9 · PHP 8.3 – 8.5 · MIT
 
-All Orders Report adds one page to the Admin, **Reports → Sales → All Orders**, that tells you what your store sold in any date range: how many orders, how many units, the products and the shipping without VAT, the VAT, the total, the discounts given, what has been paid and what has been refunded. It counts **every order status**, including orders that are not invoiced yet, and it reads the orders directly, so the figures are right the moment an order is placed. Group them per day, month or year, and see the same figures per order status and per payment method. Export to CSV or Excel. No account, no external service, nothing on the storefront.
+All Orders Report adds one page to the Admin, **Reports → Sales → All Orders**, that tells you what your store sold in any date range: how many orders, how many units, the products and the shipping without VAT, the VAT, the total, the discounts given, what has been paid and what has been refunded. It counts **every order status**, including orders that are not invoiced yet, and it reads the orders directly, so the figures are right the moment an order is placed. Group them per day, month or year, and see the same figures per order status, per payment method and, if you sell on marketplaces, per sales channel. Export to CSV or Excel. No account, no external service, nothing on the storefront.
 
 ![Reports → Sales → All Orders, per month](docs/images/by-month.png)
 
@@ -32,6 +32,7 @@ Nothing to configure: open **Reports → Sales → All Orders**.
 - **Every order, any date range**, with quick ranges: Today, Last 7 days, This month, Last month, This year, Last year.
 - **Per day, per month or per year**, empty periods shown as zero rows, and a totals row.
 - **Per status and per payment method** for the same range.
+- **Per sales channel**: your own website and each marketplace whose orders are imported into Magento (see [Sales channels](#sales-channels)).
 - **Net figures that add up** on every row: products without VAT (after discounts) + shipping without VAT + VAT = total, whether catalog prices include VAT or not.
 - **Canceled orders out by default**, one tick away. Only statuses your orders actually have are listed.
 - **Store-local days**, daylight saving changes included; a store view filter when there is more than one.
@@ -63,6 +64,24 @@ How the net figures are computed, from `sales_order` in the base currency:
 ![Per day, October: the daylight saving change on the 25th](docs/images/by-day.png)
 
 ![Per status](docs/images/by-status.png)
+
+## Sales channels
+
+When your store sells on marketplaces and imports their orders into Magento, a **By channel** table splits the range into your own website and each marketplace. Marketplace connectors give imported orders a payment method of their own, so the channel is read from the order's payment method: every method not mapped to a marketplace counts as your own website.
+
+Trendyol (`slova_trendyol`) and eMAG (`slova_emag`), from Slova's connectors, are mapped already. The table appears once a mapped payment method is installed; a marketplace with no orders in the range shows as a zero row. To add another connector, map its payment method code in a `di.xml` of your own module:
+
+```xml
+<type name="Slova\SalesReport\Model\ChannelSource">
+    <arguments>
+        <argument name="marketplaces" xsi:type="array">
+            <item name="payment_method_code" xsi:type="string">Marketplace name</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Several payment methods can share one marketplace name; their orders add up in one row.
 
 ## Export
 

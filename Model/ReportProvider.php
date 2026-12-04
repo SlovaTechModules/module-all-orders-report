@@ -48,13 +48,15 @@ class ReportProvider
      * @param StatusSource $statusSource
      * @param ScopeConfigInterface $scopeConfig
      * @param StoreManagerInterface $storeManager
+     * @param ChannelSource $channelSource
      */
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly LocalTime $localTime,
         private readonly StatusSource $statusSource,
         private readonly ScopeConfigInterface $scopeConfig,
-        private readonly StoreManagerInterface $storeManager
+        private readonly StoreManagerInterface $storeManager,
+        private readonly ChannelSource $channelSource
     ) {
     }
 
@@ -96,8 +98,16 @@ class ReportProvider
         $byTotal = static fn (array $a, array $b): int => $b['grand_total'] <=> $a['grand_total'];
         usort($statuses, $byTotal);
         usort($payments, $byTotal);
+        $channels = $this->channelSource->group($payments, self::COLUMNS, (string)__('Own website'));
 
-        return new ReportResult($periods, $this->sum($periods), $statuses, $payments, $this->currency($filter));
+        return new ReportResult(
+            $periods,
+            $this->sum($periods),
+            $statuses,
+            $payments,
+            $this->currency($filter),
+            $channels
+        );
     }
 
     /**

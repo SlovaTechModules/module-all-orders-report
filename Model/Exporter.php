@@ -99,7 +99,7 @@ class Exporter
     }
 
     /**
-     * Rows of the export: filter summary, then the three tables. Amounts are floats, counts ints.
+     * Rows of the export: filter summary, then the tables (channel when the store sells on a marketplace, status, payment method). Amounts are floats, counts ints.
      *
      * @param ReportFilter $filter
      * @param ReportResult $result
@@ -125,7 +125,11 @@ class Exporter
         }
         $rows[] = $this->line((string)__('Total'), $result->totals);
 
-        foreach ([[__('Status'), $result->statuses], [__('Payment method'), $result->payments]] as [$title, $data]) {
+        $tables = [[__('Status'), $result->statuses], [__('Payment method'), $result->payments]];
+        if ($result->channels) {
+            array_unshift($tables, [__('Channel'), $result->channels]);
+        }
+        foreach ($tables as [$title, $data]) {
             $rows[] = [];
             $rows[] = array_merge([(string)$title], $headings);
             foreach ($data as $row) {
@@ -164,6 +168,7 @@ class Exporter
             (string)__('All Orders'),
             (string)__('Period'),
             (string)__('Total'),
+            (string)__('Channel'),
             (string)__('Status'),
             (string)__('Payment method'),
         ];
