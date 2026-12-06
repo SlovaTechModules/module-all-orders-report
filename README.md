@@ -70,6 +70,8 @@ How the net figures are computed, from `sales_order` in the base currency:
 
 **Reports → Products → All Ordered Products** takes the same filter (days, statuses, store view, channel) and lists the products of those orders, the largest value first:
 
+![Reports → Products → All Ordered Products, with the products given free apart](docs/images/products.png)
+
 | Column | Meaning |
 |---|---|
 | Units | Units ordered |
