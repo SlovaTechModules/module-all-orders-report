@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 – 2026-12-06
+
+- Channel filter, on both pages: every channel, your own website or one marketplace. It appears when a marketplace is installed, like the By channel table, and the exports name the channel shown. With one channel chosen, All Orders leaves out the By channel table.
+
 ## 1.2.0 – 2026-12-06
 
 - Reports > Products > All Ordered Products: every product of the orders in the filter, with units, value excl. VAT and value incl. VAT after discounts, and apart from them the products given free (a line whose discount takes its whole price, such as a free gift). Same filter as All Orders; the value excl. VAT adds up to its Products excl. VAT. CSV and Excel export.

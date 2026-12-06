@@ -98,7 +98,10 @@ class ReportProvider
         $byTotal = static fn (array $a, array $b): int => $b['grand_total'] <=> $a['grand_total'];
         usort($statuses, $byTotal);
         usort($payments, $byTotal);
-        $channels = $this->channelSource->group($payments, self::COLUMNS, (string)__('Own website'));
+        // Filtered to one channel, the table per channel would only repeat the totals.
+        $channels = $filter->channel === null
+            ? $this->channelSource->group($payments, self::COLUMNS, (string)__('Own website'))
+            : [];
 
         return new ReportResult(
             $periods,
@@ -136,6 +139,13 @@ class ReportProvider
         }
         if ($filter->storeId !== null) {
             $select->where('o.store_id = ?', $filter->storeId);
+        }
+        if ($filter->channel !== null) {
+            $this->channelSource->restrict(
+                $select,
+                $filter->channel,
+                $this->resource->getTableName('sales_order_payment', 'sales')
+            );
         }
 
         return $select;

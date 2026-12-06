@@ -15,6 +15,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Slova\SalesReport\Model\ChannelSource;
 use Slova\SalesReport\Model\Columns;
 use Slova\SalesReport\Model\FilterResolver;
 use Slova\SalesReport\Model\Formatter;
@@ -56,6 +57,7 @@ class Report implements ArgumentInterface
      * @param UrlInterface $url
      * @param ProductReportProvider $productReportProvider
      * @param AuthorizationInterface $authorization
+     * @param ChannelSource $channelSource
      */
     public function __construct(
         private readonly RequestInterface $request,
@@ -68,8 +70,24 @@ class Report implements ArgumentInterface
         private readonly StoreManagerInterface $storeManager,
         private readonly UrlInterface $url,
         private readonly ProductReportProvider $productReportProvider,
-        private readonly AuthorizationInterface $authorization
+        private readonly AuthorizationInterface $authorization,
+        private readonly ChannelSource $channelSource
     ) {
+    }
+
+    /**
+     * Channels for the filter (value => label); empty when the store sells on no marketplace.
+     *
+     * @return array<string, string>
+     */
+    public function getChannelOptions(): array
+    {
+        $options = [];
+        foreach ($this->channelSource->getChannels() as $channel) {
+            $options[$channel] = $this->channelSource->getLabel($channel);
+        }
+
+        return $options;
     }
 
     /**

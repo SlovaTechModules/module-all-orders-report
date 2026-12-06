@@ -72,6 +72,15 @@ class ChannelSourceTest extends TestCase
         $this->assertSame([], $this->source([])->group($payments, self::COLUMNS, 'Own website'));
     }
 
+    public function testChannelsOfTheFilterAreTheWebsiteAndInstalledMarketplaces(): void
+    {
+        $this->assertSame(
+            [ChannelSource::WEBSITE, 'Trendyol', 'eMAG'],
+            $this->source(['slova_trendyol', 'emag_fbe'])->getChannels()
+        );
+        $this->assertSame([], $this->source([])->getChannels());
+    }
+
     public function testOrdersOfAnUninstalledMarketplaceStillCount(): void
     {
         $payments = [['key' => 'slova_emag', 'orders' => 2, 'grand_total' => 40.0]];

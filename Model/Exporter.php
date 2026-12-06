@@ -17,11 +17,13 @@ class Exporter
      * @param Columns $columns
      * @param Formatter $formatter
      * @param StatusSource $statusSource
+     * @param ChannelSource $channelSource
      */
     public function __construct(
         private readonly Columns $columns,
         private readonly Formatter $formatter,
-        private readonly StatusSource $statusSource
+        private readonly StatusSource $statusSource,
+        private readonly ChannelSource $channelSource
     ) {
     }
 
@@ -199,7 +201,7 @@ class Exporter
     }
 
     /**
-     * Title, range, statuses and currency: the first lines of every export.
+     * Title, range, statuses, channel (when filtered) and currency: the first lines of every export.
      *
      * @param string $title
      * @param ReportFilter $filter
@@ -212,13 +214,18 @@ class Exporter
             ? implode(', ', array_map([$this->statusSource, 'getLabel'], $filter->statuses))
             : (string)__('All statuses');
 
-        return [
+        $rows = [
             [$title],
             [(string)__('First day'), $filter->from, (string)__('Last day'), $filter->to],
             [(string)__('Order statuses'), $statuses],
-            [(string)__('Amounts in %1, base currency', $currency)],
-            [],
         ];
+        if ($filter->channel !== null) {
+            $rows[] = [(string)__('Sales channel'), $this->channelSource->getLabel($filter->channel)];
+        }
+        $rows[] = [(string)__('Amounts in %1, base currency', $currency)];
+        $rows[] = [];
+
+        return $rows;
     }
 
     /**

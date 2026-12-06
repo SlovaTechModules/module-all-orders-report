@@ -15,7 +15,8 @@ use Magento\Store\Model\StoreManagerInterface;
 /**
  * Reads the report filter from the request; anything missing or malformed falls back to a default.
  *
- * Default: this month so far, by day, every status except the canceled ones, all store views.
+ * Default: this month so far, by day, every status except the canceled ones, all store views,
+ * every channel.
  */
 class FilterResolver
 {
@@ -23,11 +24,13 @@ class FilterResolver
      * @param LocalTime $localTime
      * @param StatusSource $statusSource
      * @param StoreManagerInterface $storeManager
+     * @param ChannelSource $channelSource
      */
     public function __construct(
         private readonly LocalTime $localTime,
         private readonly StatusSource $statusSource,
-        private readonly StoreManagerInterface $storeManager
+        private readonly StoreManagerInterface $storeManager,
+        private readonly ChannelSource $channelSource
     ) {
     }
 
@@ -50,7 +53,29 @@ class FilterResolver
             $period = ReportFilter::PERIOD_DAY;
         }
 
-        return new ReportFilter($from, $to, $period, $this->statuses($request), $this->storeId($request));
+        return new ReportFilter(
+            $from,
+            $to,
+            $period,
+            $this->statuses($request),
+            $this->storeId($request),
+            $this->channel($request)
+        );
+    }
+
+    /**
+     * A channel the store has (own website or an installed marketplace), or null for every channel.
+     *
+     * @param RequestInterface $request
+     * @return string|null
+     */
+    private function channel(RequestInterface $request): ?string
+    {
+        $channel = $request->getParam('channel');
+
+        return is_string($channel) && in_array($channel, $this->channelSource->getChannels(), true)
+            ? $channel
+            : null;
     }
 
     /**

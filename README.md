@@ -32,7 +32,7 @@ Nothing to configure: open **Reports → Sales → All Orders**.
 - **Every order, any date range**, with quick ranges: Today, Last 7 days, This month, Last month, This year, Last year.
 - **Per day, per month or per year**, empty periods shown as zero rows, and a totals row.
 - **Per status and per payment method** for the same range.
-- **Per sales channel**: your own website and each marketplace whose orders are imported into Magento (see [Sales channels](#sales-channels)).
+- **Per sales channel**: your own website and each marketplace whose orders are imported into Magento, as a table and as a filter on both pages (see [Sales channels](#sales-channels)).
 - **Net figures that add up** on every row: products without VAT (after discounts) + shipping without VAT + VAT = total, whether catalog prices include VAT or not.
 - **Canceled orders out by default**, one tick away. Only statuses your orders actually have are listed.
 - **Store-local days**, daylight saving changes included; a store view filter when there is more than one.
@@ -68,7 +68,7 @@ How the net figures are computed, from `sales_order` in the base currency:
 
 ## All Ordered Products
 
-**Reports → Products → All Ordered Products** takes the same filter (days, statuses, store view) and lists the products of those orders, the largest value first:
+**Reports → Products → All Ordered Products** takes the same filter (days, statuses, store view, channel) and lists the products of those orders, the largest value first:
 
 | Column | Meaning |
 |---|---|
@@ -88,7 +88,9 @@ Links above the filter switch between the two pages and keep the range and the s
 
 When your store sells on marketplaces and imports their orders into Magento, a **By channel** table splits the range into your own website and each marketplace. Marketplace connectors give imported orders a payment method of their own, so the channel is read from the order's payment method: every method not mapped to a marketplace counts as your own website.
 
-Trendyol (`slova_trendyol`) and eMAG (`slova_emag`), from Slova's connectors, are mapped already. The table appears once a mapped payment method is installed; a marketplace with no orders in the range shows as a zero row. To add another connector, map its payment method code in a `di.xml` of your own module:
+The same channels make a **Channel** filter on both pages: every channel, your own website, or one marketplace. On All Ordered Products it separates, for example, the gifts your website gives with a product from the marketplace orders of that product, which come without them. The exports name the channel shown.
+
+Trendyol (`slova_trendyol`) and eMAG (`slova_emag`), from Slova's connectors, are mapped already. The table and the filter appear once a mapped payment method is installed; a marketplace with no orders in the range shows as a zero row. To add another connector, map its payment method code in a `di.xml` of your own module:
 
 ```xml
 <type name="Slova\SalesReport\Model\ChannelSource">

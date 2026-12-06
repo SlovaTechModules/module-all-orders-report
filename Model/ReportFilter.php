@@ -9,7 +9,8 @@ declare(strict_types=1);
 namespace Slova\SalesReport\Model;
 
 /**
- * What the report is asked for: a local date range, a grouping and the order statuses to count.
+ * What the report is asked for: a local date range, a grouping, the order statuses to count, and
+ * optionally a store view and a sales channel.
  */
 class ReportFilter
 {
@@ -25,13 +26,15 @@ class ReportFilter
      * @param string $period One of PERIODS
      * @param string[] $statuses Order status codes; empty = every status
      * @param int|null $storeId Store view; null = all store views
+     * @param string|null $channel ChannelSource::WEBSITE or a marketplace name; null = every channel
      */
     public function __construct(
         public readonly string $from,
         public readonly string $to,
         public readonly string $period,
         public readonly array $statuses,
-        public readonly ?int $storeId
+        public readonly ?int $storeId,
+        public readonly ?string $channel = null
     ) {
     }
 
@@ -51,6 +54,9 @@ class ReportFilter
         ];
         if ($this->storeId !== null) {
             $query['store'] = $this->storeId;
+        }
+        if ($this->channel !== null) {
+            $query['channel'] = $this->channel;
         }
 
         return $query;

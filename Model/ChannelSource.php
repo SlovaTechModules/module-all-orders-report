@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Slova\SalesReport\Model;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\DB\Select;
 
 /**
  * Sales channels: the store's own website, and each marketplace whose orders are imported into Magento.
@@ -27,6 +28,9 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
  */
 class ChannelSource
 {
+    /** The store's own website: every order whose payment method is not mapped to a marketplace. */
+    public const WEBSITE = 'website';
+
     /**
      * @param ScopeConfigInterface $scopeConfig
      * @param array<string, string> $marketplaces Payment method code => marketplace name
@@ -52,6 +56,56 @@ class ChannelSource
         }
 
         return array_values(array_unique($names));
+    }
+
+    /**
+     * Channels the report can be filtered by: the own website, then each installed marketplace.
+     * Empty when no marketplace is installed (there is only one channel then).
+     *
+     * @return string[] WEBSITE and marketplace names
+     */
+    public function getChannels(): array
+    {
+        $installed = $this->getInstalled();
+
+        return $installed ? array_merge([self::WEBSITE], $installed) : [];
+    }
+
+    /**
+     * @param string $channel WEBSITE or a marketplace name
+     * @return string
+     */
+    public function getLabel(string $channel): string
+    {
+        return $channel === self::WEBSITE ? (string)__('Own website') : $channel;
+    }
+
+    /**
+     * Keep only the orders of one channel in a select on sales_order aliased "o".
+     *
+     * @param Select $select
+     * @param string $channel WEBSITE or a marketplace name
+     * @param string $paymentTable sales_order_payment, with its prefix
+     * @return void
+     */
+    public function restrict(Select $select, string $channel, string $paymentTable): void
+    {
+        $methods = $channel === self::WEBSITE
+            ? array_keys($this->marketplaces)
+            : array_keys(array_filter($this->marketplaces, static fn ($name): bool => (string)$name === $channel));
+        if (!$methods) {
+            if ($channel !== self::WEBSITE) {
+                $select->where('1 = 0');
+            }
+            return;
+        }
+
+        $orders = $select->getConnection()->select()
+            ->from($paymentTable, ['parent_id'])
+            ->where('method IN (?)', array_map('strval', $methods));
+        $select->where(
+            'o.entity_id ' . ($channel === self::WEBSITE ? 'NOT IN' : 'IN') . ' (' . $orders->assemble() . ')'
+        );
     }
 
     /**

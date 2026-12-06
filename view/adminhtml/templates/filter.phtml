@@ -21,6 +21,7 @@ $viewModel = $block->getData('view_model');
 $filter = $viewModel->getFilter();
 $canceled = $viewModel->getCanceledStatuses();
 $storeOptions = $viewModel->getStoreOptions();
+$channelOptions = $viewModel->getChannelOptions();
 $tabs = $viewModel->getTabs();
 ?>
 <?php if ($tabs): ?>
@@ -66,6 +67,18 @@ $tabs = $viewModel->getTabs();
                     <?php foreach ($storeOptions as $id => $label): ?>
                         <option value="<?= (int)$id ?>"
                             <?= $filter->storeId === $id ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        <?php endif; ?>
+        <?php if ($channelOptions): ?>
+            <label class="slova-sr__field">
+                <span><?= $escaper->escapeHtml(__('Channel')) ?></span>
+                <select class="admin__control-select" name="channel">
+                    <option value=""><?= $escaper->escapeHtml(__('All channels')) ?></option>
+                    <?php foreach ($channelOptions as $value => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                            <?= $filter->channel === $value ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
