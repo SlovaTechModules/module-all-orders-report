@@ -1,8 +1,8 @@
-# All Orders Report
+# All Orders and Products Report
 
 Free Magento 2 extension by [Slova](https://slova.tech) · `slova/module-all-orders-report` · Magento Open Source and Adobe Commerce 2.4.8 and 2.4.9 · PHP 8.3 – 8.5 · MIT
 
-All Orders Report adds a page to the Admin, **Reports → Sales → All Orders**, that tells you what your store sold in any date range: how many orders, how many units, the products and the shipping without VAT, the VAT, the total, the discounts given, what has been paid and what has been refunded. It counts **every order status**, including orders that are not invoiced yet, and it reads the orders directly, so the figures are right the moment an order is placed. Group them per day, month or year, and see the same figures per order status, per payment method and, if you sell on marketplaces, per sales channel. A second page, **Reports → Products → All Ordered Products**, lists the products of the same orders with their value without and with VAT, and the products given free apart. Export to CSV or Excel. No account, no external service, nothing on the storefront.
+All Orders and Products Report adds a page to the Admin, **Reports → Sales → All Orders**, that tells you what your store sold in any date range: how many orders, how many units, the products and the shipping without VAT, the VAT, the total, the discounts given, what has been paid and what has been refunded. It counts **every order status**, including orders that are not invoiced yet, and it reads the orders directly, so the figures are right the moment an order is placed. Group them per day, month or year, and see the same figures per order status, per payment method and, if you sell on marketplaces, per sales channel. A second page, **Reports → Products → All Ordered Products**, lists the products of the same orders with their value without and with VAT, and the products given free apart. Export to CSV or Excel. No account, no external service, nothing on the storefront.
 
 ![Reports → Sales → All Orders, per month](docs/images/by-month.png)
 
@@ -24,7 +24,7 @@ bin/magento setup:static-content:deploy       # production mode
 bin/magento cache:flush
 ```
 
-The package is `slova/module-all-orders-report`; the Magento module inside it is `Slova_SalesReport`.
+The package is `slova/module-all-orders-report` (the extension was called All Orders Report until 1.3.0); the Magento module inside it is `Slova_SalesReport`.
 Nothing to configure: open **Reports → Sales → All Orders**.
 
 ## What it does
