@@ -35,11 +35,52 @@ class Exporter
      */
     public function toCsv(ReportFilter $filter, ReportResult $result): string
     {
+        return $this->csv($this->table($filter, $result));
+    }
+
+    /**
+     * @param ReportFilter $filter
+     * @param ReportResult $result
+     * @return string
+     */
+    public function toExcelXml(ReportFilter $filter, ReportResult $result): string
+    {
+        return $this->excelXml($this->table($filter, $result), (string)__('All Orders'));
+    }
+
+    /**
+     * The products page as CSV, laid out like toCsv().
+     *
+     * @param ReportFilter $filter
+     * @param ProductReportResult $result
+     * @return string
+     */
+    public function productsToCsv(ReportFilter $filter, ProductReportResult $result): string
+    {
+        return $this->csv($this->productTable($filter, $result));
+    }
+
+    /**
+     * @param ReportFilter $filter
+     * @param ProductReportResult $result
+     * @return string
+     */
+    public function productsToExcelXml(ReportFilter $filter, ProductReportResult $result): string
+    {
+        return $this->excelXml($this->productTable($filter, $result), (string)__('All Ordered Products'));
+    }
+
+    /**
+     * @param array<int, array<int, string|int|float>> $rows
+     * @return string UTF-8 with BOM, so Excel shows diacritics
+     */
+    private function csv(array $rows): string
+    {
         $decimal = $this->formatter->decimalSeparator() === ',' ? ',' : '.';
         $delimiter = $decimal === ',' ? ';' : ',';
 
         $stream = fopen('php://temp', 'r+');
-        foreach ($this->table($filter, $result) as $row) {
+        foreach ($rows as $row) {
             fputcsv($stream, array_map(
                 static fn ($cell): string => is_float($cell) ? number_format($cell, 2, $decimal, '') : (string)$cell,
                 $row
@@ -53,11 +94,13 @@ class Exporter
     }
 
     /**
-     * @param ReportFilter $filter
-     * @param ReportResult $result
+     * Excel 2003 XML: amounts and counts typed as numbers, so Excel reads them in any locale.
+     *
+     * @param array<int, array<int, string|int|float>> $rows
+     * @param string $sheet Worksheet name
      * @return string
      */
-    public function toExcelXml(ReportFilter $filter, ReportResult $result): string
+    private function excelXml(array $rows, string $sheet): string
     {
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
             . '<?mso-application progid="Excel.Sheet"?>' . "\n"
@@ -65,9 +108,9 @@ class Exporter
             . ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
             . '<Styles><Style ss:ID="money"><NumberFormat ss:Format="#,##0.00"/></Style>'
             . '<Style ss:ID="bold"><Font ss:Bold="1"/></Style></Styles>'
-            . '<Worksheet ss:Name="' . $this->xml((string)__('All Orders')) . '"><Table>';
+            . '<Worksheet ss:Name="' . $this->xml(mb_substr($sheet, 0, 31)) . '"><Table>';
 
-        foreach ($this->table($filter, $result) as $row) {
+        foreach ($rows as $row) {
             $bold = isset($row[0]) && is_string($row[0]) && in_array($row[0], $this->boldLabels(), true);
             $xml .= '<Row>';
             foreach ($row as $cell) {
@@ -99,7 +142,88 @@ class Exporter
     }
 
     /**
-     * Rows of the export: filter summary, then the tables (channel when the store sells on a marketplace, status, payment method). Amounts are floats, counts ints.
+     * File name of the products export, without extension.
+     *
+     * @param ReportFilter $filter
+     * @return string
+     */
+    public function productsFileName(ReportFilter $filter): string
+    {
+        return 'all-ordered-products-' . $filter->from . '-' . $filter->to;
+    }
+
+    /**
+     * Rows of the products export: filter summary, the products ordered with their total, then the
+     * products given free with theirs.
+     *
+     * @param ReportFilter $filter
+     * @param ProductReportResult $result
+     * @return array<int, array<int, string|int|float>>
+     */
+    private function productTable(ReportFilter $filter, ProductReportResult $result): array
+    {
+        $headings = array_map('strval', $this->columns->getProductHeadings());
+        $rows = $this->header((string)__('All Ordered Products'), $filter, $result->currency);
+        $rows[] = array_merge([(string)__('Ordered product'), 'SKU'], array_values($headings));
+        foreach ($result->sold as $row) {
+            $rows[] = $this->productLine($row['label'], $row['sku'], $row, array_keys($headings));
+        }
+        $rows[] = $this->productLine((string)__('Total'), '', $result->soldTotals, array_keys($headings));
+
+        $rows[] = [];
+        $rows[] = [(string)__('Product given free'), 'SKU', $headings['qty']];
+        foreach ($result->gifts as $row) {
+            $rows[] = $this->productLine($row['label'], $row['sku'], $row, ['qty']);
+        }
+        $rows[] = $this->productLine((string)__('Total'), '', $result->giftTotals, ['qty']);
+
+        return $rows;
+    }
+
+    /**
+     * @param string $label
+     * @param string $sku
+     * @param array<string, mixed> $row
+     * @param string[] $columns
+     * @return array<int, string|int|float>
+     */
+    private function productLine(string $label, string $sku, array $row, array $columns): array
+    {
+        $line = [$label, $sku];
+        foreach ($columns as $column) {
+            $value = (float)$row[$column];
+            $line[] = $column === 'qty' && floor($value) === $value ? (int)$value : $value;
+        }
+
+        return $line;
+    }
+
+    /**
+     * Title, range, statuses and currency: the first lines of every export.
+     *
+     * @param string $title
+     * @param ReportFilter $filter
+     * @param string $currency
+     * @return array<int, array<int, string>>
+     */
+    private function header(string $title, ReportFilter $filter, string $currency): array
+    {
+        $statuses = $filter->statuses
+            ? implode(', ', array_map([$this->statusSource, 'getLabel'], $filter->statuses))
+            : (string)__('All statuses');
+
+        return [
+            [$title],
+            [(string)__('First day'), $filter->from, (string)__('Last day'), $filter->to],
+            [(string)__('Order statuses'), $statuses],
+            [(string)__('Amounts in %1, base currency', $currency)],
+            [],
+        ];
+    }
+
+    /**
+     * Rows of the export: filter summary, then the tables (channel when the store sells on a
+     * marketplace, status, payment method). Amounts are floats, counts ints.
      *
      * @param ReportFilter $filter
      * @param ReportResult $result
@@ -108,18 +232,8 @@ class Exporter
     private function table(ReportFilter $filter, ReportResult $result): array
     {
         $headings = array_map('strval', $this->columns->getHeadings());
-        $statuses = $filter->statuses
-            ? implode(', ', array_map([$this->statusSource, 'getLabel'], $filter->statuses))
-            : (string)__('All statuses');
-
-        $rows = [
-            [(string)__('All Orders')],
-            [(string)__('First day'), $filter->from, (string)__('Last day'), $filter->to],
-            [(string)__('Order statuses'), $statuses],
-            [(string)__('Amounts in %1, base currency', $result->currency)],
-            [],
-            array_merge([(string)__('Period')], $headings),
-        ];
+        $rows = $this->header((string)__('All Orders'), $filter, $result->currency);
+        $rows[] = array_merge([(string)__('Period')], $headings);
         foreach ($result->periods as $row) {
             $rows[] = $this->line($this->formatter->period($row['key'], $filter->period), $row);
         }
@@ -166,6 +280,9 @@ class Exporter
     {
         return [
             (string)__('All Orders'),
+            (string)__('All Ordered Products'),
+            (string)__('Ordered product'),
+            (string)__('Product given free'),
             (string)__('Period'),
             (string)__('Total'),
             (string)__('Channel'),

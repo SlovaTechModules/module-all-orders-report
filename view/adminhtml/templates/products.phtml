@@ -1,0 +1,132 @@
+<?php
+/**
+ * Slova_SalesReport
+ * Copyright © Slova. All rights reserved.
+ */
+
+declare(strict_types=1);
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+use Slova\SalesReport\ViewModel\Report;
+
+/**
+ * Reports > Products > All Ordered Products: the products ordered, then the products given free.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var Report $viewModel
+ */
+$viewModel = $block->getData('view_model');
+$result = $viewModel->getProductResult();
+$headings = $viewModel->getProductHeadings();
+
+$renderTable = static function (
+    string $firstHeading,
+    array $rows,
+    array $totals,
+    array $columns,
+    string $empty
+) use (
+    $viewModel,
+    $headings,
+    $escaper
+): void {
+    ?>
+    <div class="slova-sr__table-wrap">
+        <table class="data-grid slova-sr__table slova-sr__table--products">
+            <colgroup>
+                <col class="slova-sr__col-product">
+                <col class="slova-sr__col-sku">
+                <?php foreach ($columns as $column): ?>
+                    <col class="<?= $column === 'qty' ? 'slova-sr__col-units' : 'slova-sr__col-value' ?>">
+                <?php endforeach; ?>
+            </colgroup>
+            <thead>
+            <tr>
+                <th class="data-grid-th slova-sr__label"><?= $escaper->escapeHtml($firstHeading) ?></th>
+                <th class="data-grid-th slova-sr__label">SKU</th>
+                <?php foreach ($columns as $column): ?>
+                    <?php $hint = $viewModel->getHint($column); ?>
+                    <th class="data-grid-th slova-sr__num"
+                        <?php if ($hint): ?>title="<?= $escaper->escapeHtmlAttr($hint) ?>"<?php endif; ?>>
+                        <?= $escaper->escapeHtml($headings[$column]) ?>
+                    </th>
+                <?php endforeach; ?>
+            </tr>
+            </thead>
+            <tbody>
+            <?php if (!$rows): ?>
+                <tr>
+                    <td class="slova-sr__empty" colspan="<?= count($columns) + 2 ?>">
+                        <?= $escaper->escapeHtml($empty) ?>
+                    </td>
+                </tr>
+            <?php endif; ?>
+            <?php foreach ($rows as $row): ?>
+                <tr>
+                    <td class="slova-sr__label"><?= $escaper->escapeHtml($row['label']) ?></td>
+                    <td class="slova-sr__label slova-sr__sku"><?= $escaper->escapeHtml($row['sku']) ?></td>
+                    <?php foreach ($columns as $column): ?>
+                        <td class="slova-sr__num"><?= $escaper->escapeHtml($viewModel->formatCell($column, $row[$column])) ?></td>
+                    <?php endforeach; ?>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+            <tfoot>
+            <tr>
+                <th class="slova-sr__label" colspan="2"><?= $escaper->escapeHtml(__('Total')) ?></th>
+                <?php foreach ($columns as $column): ?>
+                    <th class="slova-sr__num"><?= $escaper->escapeHtml($viewModel->formatCell($column, $totals[$column])) ?></th>
+                <?php endforeach; ?>
+            </tr>
+            </tfoot>
+        </table>
+    </div>
+    <?php
+};
+?>
+<div class="slova-sr">
+    <?= $block->getChildHtml('filter') ?>
+
+    <section class="slova-sr__summary" aria-label="<?= $escaper->escapeHtmlAttr(__('Summary')) ?>">
+        <?php foreach (['qty', 'net', 'gross'] as $column): ?>
+            <div class="slova-sr__kpi<?= $column === 'gross' ? ' slova-sr__kpi--total' : '' ?>">
+                <span class="slova-sr__kpi-label"><?= $escaper->escapeHtml($headings[$column]) ?></span>
+                <strong class="slova-sr__kpi-value">
+                    <?= $escaper->escapeHtml($viewModel->formatCell($column, $result->soldTotals[$column])) ?>
+                </strong>
+            </div>
+        <?php endforeach; ?>
+        <div class="slova-sr__kpi">
+            <span class="slova-sr__kpi-label"><?= $escaper->escapeHtml(__('Units given free')) ?></span>
+            <strong class="slova-sr__kpi-value">
+                <?= $escaper->escapeHtml($viewModel->formatCell('qty', $result->giftTotals['qty'])) ?>
+            </strong>
+        </div>
+    </section>
+    <p class="slova-sr__note">
+        <?= $escaper->escapeHtml(__(
+            'Amounts in %1 (base currency), after discounts, read live from the orders. Value excl. VAT adds up to Products excl. VAT on All Orders. A product whose discount takes its whole price counts as given free.',
+            $result->currency
+        )) ?>
+    </p>
+
+    <h2 class="slova-sr__heading"><?= $escaper->escapeHtml(__('Ordered products')) ?></h2>
+    <?php $renderTable(
+        (string)__('Ordered product'),
+        $result->sold,
+        $result->soldTotals,
+        ['qty', 'net', 'gross'],
+        (string)__('No orders match the filter.')
+    ); ?>
+
+    <h2 class="slova-sr__heading"><?= $escaper->escapeHtml(__('Given free')) ?></h2>
+    <?php $renderTable(
+        (string)__('Product given free'),
+        $result->gifts,
+        $result->giftTotals,
+        ['qty'],
+        (string)__('No product was given free in this range.')
+    ); ?>
+</div>

@@ -71,7 +71,7 @@ class ReportProvider
         [$utcStart, $utcEnd] = $this->localTime->utcBounds($filter->from, $filter->to, $zone);
 
         $periodExpr = $this->localTime->periodExpression('o.created_at', $filter->period, $utcStart, $utcEnd, $zone);
-        $byPeriod = $this->rows($connection, $this->select($connection, $filter, $utcStart, $utcEnd), $periodExpr);
+        $byPeriod = $this->rows($connection, $this->selectOrders($connection, $filter, $utcStart, $utcEnd), $periodExpr);
 
         $periods = [];
         foreach ($this->localTime->periodKeys($filter->from, $filter->to, $filter->period) as $key) {
@@ -79,12 +79,12 @@ class ReportProvider
         }
 
         $statuses = [];
-        $statusSelect = $this->select($connection, $filter, $utcStart, $utcEnd);
+        $statusSelect = $this->selectOrders($connection, $filter, $utcStart, $utcEnd);
         foreach ($this->rows($connection, $statusSelect, 'o.status') as $code => $row) {
             $statuses[] = ['key' => $code, 'label' => $this->statusSource->getLabel((string)$code)] + $row;
         }
 
-        $paymentSelect = $this->select($connection, $filter, $utcStart, $utcEnd)
+        $paymentSelect = $this->selectOrders($connection, $filter, $utcStart, $utcEnd)
             ->joinLeft(
                 ['p' => $this->resource->getTableName('sales_order_payment', 'sales')],
                 'p.parent_id = o.entity_id',
@@ -119,7 +119,7 @@ class ReportProvider
      * @param string $utcEnd
      * @return Select
      */
-    private function select(
+    public function selectOrders(
         AdapterInterface $connection,
         ReportFilter $filter,
         string $utcStart,
@@ -252,7 +252,7 @@ class ReportProvider
      * @param ReportFilter $filter
      * @return string
      */
-    private function currency(ReportFilter $filter): string
+    public function currency(ReportFilter $filter): string
     {
         if ($filter->storeId !== null) {
             return (string)$this->storeManager->getStore($filter->storeId)->getBaseCurrencyCode();

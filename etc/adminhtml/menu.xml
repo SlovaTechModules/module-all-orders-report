@@ -11,5 +11,8 @@
         <add id="Slova_SalesReport::all_orders" title="All Orders" translate="title" module="Slova_SalesReport"
              sortOrder="15" parent="Magento_Reports::report_salesroot" resource="Slova_SalesReport::all_orders"
              action="slova_salesreport/orders/index"/>
+        <add id="Slova_SalesReport::ordered_products" title="All Ordered Products" translate="title"
+             module="Slova_SalesReport" sortOrder="45" parent="Magento_Reports::report_products"
+             resource="Slova_SalesReport::ordered_products" action="slova_salesreport/products/index"/>
     </menu>
 </config>

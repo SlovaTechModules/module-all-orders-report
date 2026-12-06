@@ -14,11 +14,8 @@ use Slova\SalesReport\ViewModel\Report;
 /** @var Escaper $escaper */
 /** @var Report $viewModel */
 $viewModel = $block->getData('view_model');
-$filter = $viewModel->getFilter();
 $result = $viewModel->getResult();
 $headings = $viewModel->getHeadings();
-$canceled = $viewModel->getCanceledStatuses();
-$storeOptions = $viewModel->getStoreOptions();
 
 $renderTable = static function (string $firstHeading, array $rows, ?array $totals, bool $periods) use (
     $viewModel,
@@ -95,72 +92,7 @@ $renderTable = static function (string $firstHeading, array $rows, ?array $total
 };
 ?>
 <div class="slova-sr">
-    <form class="slova-sr__filters" method="get" action="<?= $escaper->escapeUrl($viewModel->getFormUrl()) ?>">
-        <input type="hidden" name="applied" value="1">
-        <div class="slova-sr__fields">
-            <label class="slova-sr__field">
-                <span><?= $escaper->escapeHtml(__('First day')) ?></span>
-                <input class="admin__control-text" type="date" name="from" required
-                       value="<?= $escaper->escapeHtmlAttr($filter->from) ?>">
-            </label>
-            <label class="slova-sr__field">
-                <span><?= $escaper->escapeHtml(__('Last day')) ?></span>
-                <input class="admin__control-text" type="date" name="to" required
-                       value="<?= $escaper->escapeHtmlAttr($filter->to) ?>">
-            </label>
-            <label class="slova-sr__field">
-                <span><?= $escaper->escapeHtml(__('Grouping')) ?></span>
-                <select class="admin__control-select" name="period">
-                    <?php foreach ($viewModel->getPeriodOptions() as $value => $label): ?>
-                        <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
-                            <?= $filter->period === $value ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </label>
-            <?php if ($storeOptions): ?>
-                <label class="slova-sr__field">
-                    <span><?= $escaper->escapeHtml(__('Store view')) ?></span>
-                    <select class="admin__control-select" name="store">
-                        <option value=""><?= $escaper->escapeHtml(__('All store views')) ?></option>
-                        <?php foreach ($storeOptions as $id => $label): ?>
-                            <option value="<?= (int)$id ?>"
-                                <?= $filter->storeId === $id ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </label>
-            <?php endif; ?>
-            <div class="slova-sr__actions">
-                <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Show Report')) ?></button>
-                <a class="action-secondary" href="<?= $escaper->escapeUrl($viewModel->getExportUrl('csv')) ?>">
-                    <?= $escaper->escapeHtml(__('Export CSV')) ?>
-                </a>
-                <a class="action-secondary" href="<?= $escaper->escapeUrl($viewModel->getExportUrl('xml')) ?>">
-                    <?= $escaper->escapeHtml(__('Export Excel XML')) ?>
-                </a>
-            </div>
-        </div>
-
-        <fieldset class="slova-sr__statuses">
-            <legend><?= $escaper->escapeHtml(__('Order statuses')) ?></legend>
-            <?php foreach ($viewModel->getStatusOptions() as $code => $label): ?>
-                <label class="slova-sr__status<?= in_array($code, $canceled, true) ? ' slova-sr__status--canceled' : '' ?>">
-                    <input type="checkbox" name="status[]" value="<?= $escaper->escapeHtmlAttr($code) ?>"
-                        <?= $viewModel->isStatusSelected((string)$code) ? 'checked' : '' ?>>
-                    <?= $escaper->escapeHtml($label) ?>
-                </label>
-            <?php endforeach; ?>
-            <p class="slova-sr__note">
-                <?= $escaper->escapeHtml(__('Canceled orders are left out unless you tick them. Nothing ticked means every status.')) ?>
-            </p>
-        </fieldset>
-    </form>
-
-    <nav class="slova-sr__ranges" aria-label="<?= $escaper->escapeHtmlAttr(__('Quick ranges')) ?>">
-        <?php foreach ($viewModel->getQuickRanges() as $label => [$from, $to]): ?>
-            <a href="<?= $escaper->escapeUrl($viewModel->getRangeUrl($from, $to)) ?>"
-               class="<?= $viewModel->isCurrentRange($from, $to) ? 'is-current' : '' ?>"><?= $escaper->escapeHtml($label) ?></a>
-        <?php endforeach; ?>
-    </nav>
+    <?= $block->getChildHtml('filter') ?>
 
     <section class="slova-sr__summary" aria-label="<?= $escaper->escapeHtmlAttr(__('Summary')) ?>">
         <?php foreach (['orders', 'products_net', 'shipping_net', 'tax', 'grand_total'] as $column): ?>

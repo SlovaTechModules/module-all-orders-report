@@ -14,6 +14,10 @@
                     <resource id="Magento_Reports::salesroot">
                         <resource id="Slova_SalesReport::all_orders" title="All Orders (Slova)" translate="title" sortOrder="15"/>
                     </resource>
+                    <resource id="Magento_Reports::report_products">
+                        <resource id="Slova_SalesReport::ordered_products" title="All Ordered Products (Slova)"
+                                  translate="title" sortOrder="45"/>
+                    </resource>
                 </resource>
             </resource>
         </resources>

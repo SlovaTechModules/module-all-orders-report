@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 – 2026-12-06
+
+- Reports > Products > All Ordered Products: every product of the orders in the filter, with units, value excl. VAT and value incl. VAT after discounts, and apart from them the products given free (a line whose discount takes its whole price, such as a free gift). Same filter as All Orders; the value excl. VAT adds up to its Products excl. VAT. CSV and Excel export.
+- Links between the two pages above the filter, keeping the range and the statuses.
+- Own ACL resource `Slova_SalesReport::ordered_products`.
+
 ## 1.1.0 – 2026-12-04
 
 - By channel: your own website and each marketplace whose orders are imported into Magento, read from the order's payment method. Trendyol and eMAG (Slova's connectors) are known; other connectors are added in di.xml. The table appears only when a marketplace is installed, and in the exports too.

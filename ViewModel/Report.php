@@ -11,6 +11,7 @@ namespace Slova\SalesReport\ViewModel;
 use DateTimeImmutable;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\RequestInterface;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -18,18 +19,30 @@ use Slova\SalesReport\Model\Columns;
 use Slova\SalesReport\Model\FilterResolver;
 use Slova\SalesReport\Model\Formatter;
 use Slova\SalesReport\Model\LocalTime;
+use Slova\SalesReport\Model\ProductReportProvider;
+use Slova\SalesReport\Model\ProductReportResult;
 use Slova\SalesReport\Model\ReportFilter;
 use Slova\SalesReport\Model\ReportProvider;
 use Slova\SalesReport\Model\ReportResult;
 use Slova\SalesReport\Model\StatusSource;
 
 /**
- * Everything report.phtml shows.
+ * Everything the two pages show: All Orders (report.phtml) and All Ordered Products (products.phtml),
+ * with the filter they share (filter.phtml).
  */
 class Report implements ArgumentInterface
 {
+    public const PAGE_ORDERS = 'orders';
+    public const PAGE_PRODUCTS = 'products';
+
+    private const PAGES = [
+        self::PAGE_ORDERS => 'Slova_SalesReport::all_orders',
+        self::PAGE_PRODUCTS => 'Slova_SalesReport::ordered_products',
+    ];
+
     private ?ReportFilter $filter = null;
     private ?ReportResult $result = null;
+    private ?ProductReportResult $productResult = null;
 
     /**
      * @param RequestInterface $request
@@ -41,6 +54,8 @@ class Report implements ArgumentInterface
      * @param LocalTime $localTime
      * @param StoreManagerInterface $storeManager
      * @param UrlInterface $url
+     * @param ProductReportProvider $productReportProvider
+     * @param AuthorizationInterface $authorization
      */
     public function __construct(
         private readonly RequestInterface $request,
@@ -51,8 +66,62 @@ class Report implements ArgumentInterface
         private readonly Formatter $formatter,
         private readonly LocalTime $localTime,
         private readonly StoreManagerInterface $storeManager,
-        private readonly UrlInterface $url
+        private readonly UrlInterface $url,
+        private readonly ProductReportProvider $productReportProvider,
+        private readonly AuthorizationInterface $authorization
     ) {
+    }
+
+    /**
+     * The page being shown: orders or products (the controller of the request).
+     *
+     * @return string
+     */
+    public function getPage(): string
+    {
+        return $this->request->getControllerName() === self::PAGE_PRODUCTS ? self::PAGE_PRODUCTS : self::PAGE_ORDERS;
+    }
+
+    /**
+     * Links between the two pages, keeping the filter; empty when the role may open only one of them.
+     *
+     * @return array<int, array{label: string, url: string, current: bool}>
+     */
+    public function getTabs(): array
+    {
+        $labels = [self::PAGE_ORDERS => __('All Orders'), self::PAGE_PRODUCTS => __('All Ordered Products')];
+        $tabs = [];
+        foreach (self::PAGES as $page => $resource) {
+            if (!$this->authorization->isAllowed($resource)) {
+                return [];
+            }
+            $tabs[] = [
+                'label' => (string)$labels[$page],
+                'url' => $this->url->getUrl(
+                    'slova_salesreport/' . $page . '/index',
+                    ['_query' => $this->getFilter()->toQuery()]
+                ),
+                'current' => $page === $this->getPage(),
+            ];
+        }
+
+        return $tabs;
+    }
+
+    /**
+     * @return ProductReportResult
+     */
+    public function getProductResult(): ProductReportResult
+    {
+        return $this->productResult ??= $this->productReportProvider->fetch($this->getFilter());
+    }
+
+    /**
+     * @return array<string, Phrase>
+     */
+    public function getProductHeadings(): array
+    {
+        return $this->columns->getProductHeadings();
     }
 
     /**
@@ -240,7 +309,7 @@ class Report implements ArgumentInterface
     {
         $query = ['from' => $from, 'to' => $to] + $this->getFilter()->toQuery();
 
-        return $this->url->getUrl('slova_salesreport/orders/index', ['_query' => $query]);
+        return $this->url->getUrl('slova_salesreport/' . $this->getPage() . '/index', ['_query' => $query]);
     }
 
     /**
@@ -260,7 +329,7 @@ class Report implements ArgumentInterface
      */
     public function getFormUrl(): string
     {
-        return $this->url->getUrl('slova_salesreport/orders/index');
+        return $this->url->getUrl('slova_salesreport/' . $this->getPage() . '/index');
     }
 
     /**
@@ -271,6 +340,6 @@ class Report implements ArgumentInterface
     {
         $query = ['format' => $format] + $this->getFilter()->toQuery();
 
-        return $this->url->getUrl('slova_salesreport/orders/export', ['_query' => $query]);
+        return $this->url->getUrl('slova_salesreport/' . $this->getPage() . '/export', ['_query' => $query]);
     }
 }

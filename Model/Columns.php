@@ -34,6 +34,20 @@ class Columns
     }
 
     /**
+     * Headings of the products page's figures (ProductReportProvider::COLUMNS).
+     *
+     * @return array<string, Phrase>
+     */
+    public function getProductHeadings(): array
+    {
+        return [
+            'qty' => __('Units'),
+            'net' => __('Value excl. VAT'),
+            'gross' => __('Value incl. VAT'),
+        ];
+    }
+
+    /**
      * Explanations shown as tooltips on the headings.
      *
      * @return array<string, Phrase>
@@ -49,6 +63,8 @@ class Columns
             'discount_net' => __('Discounts given, without VAT. Already taken off the products.'),
             'paid' => __('Invoiced as paid so far.'),
             'refunded' => __('Refunded with credit memos.'),
+            'net' => __('After discounts, without VAT.'),
+            'gross' => __('After discounts, with VAT.'),
         ];
     }
 

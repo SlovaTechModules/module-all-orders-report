@@ -215,3 +215,57 @@
     color: #666;
     text-align: center;
 }
+
+/* Links between All Orders and All Ordered Products, above the filter. */
+.slova-sr__tabs {
+    display: flex;
+    gap: .4rem;
+    border-bottom: 1px solid #e3e3e3;
+    margin-bottom: 1.6rem;
+}
+
+.slova-sr__tabs a {
+    border: 1px solid transparent;
+    border-bottom: 0;
+    color: #303030;
+    font-weight: 600;
+    margin-bottom: -1px;
+    padding: .8rem 1.6rem;
+    text-decoration: none;
+}
+
+.slova-sr__tabs a:hover {
+    color: #eb5202;
+}
+
+.slova-sr__tabs a.is-current {
+    background: #fff;
+    border-color: #e3e3e3;
+    color: #303030;
+}
+
+/* Products: one wide name column, the SKU, then the figures. */
+.slova-sr .slova-sr__table--products {
+    min-width: 800px;
+}
+
+.slova-sr__col-product {
+    width: 46%;
+}
+
+.slova-sr__col-sku {
+    width: 16%;
+}
+
+.slova-sr__col-units {
+    width: 10%;
+}
+
+.slova-sr__col-value {
+    width: 14%;
+}
+
+.slova-sr__table .slova-sr__sku {
+    color: #666;
+    font-variant-numeric: tabular-nums;
+}

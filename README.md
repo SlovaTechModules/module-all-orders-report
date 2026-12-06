@@ -2,7 +2,7 @@
 
 Free Magento 2 extension by [Slova](https://slova.tech) · `slova/module-all-orders-report` · Magento Open Source and Adobe Commerce 2.4.8 and 2.4.9 · PHP 8.3 – 8.5 · MIT
 
-All Orders Report adds one page to the Admin, **Reports → Sales → All Orders**, that tells you what your store sold in any date range: how many orders, how many units, the products and the shipping without VAT, the VAT, the total, the discounts given, what has been paid and what has been refunded. It counts **every order status**, including orders that are not invoiced yet, and it reads the orders directly, so the figures are right the moment an order is placed. Group them per day, month or year, and see the same figures per order status, per payment method and, if you sell on marketplaces, per sales channel. Export to CSV or Excel. No account, no external service, nothing on the storefront.
+All Orders Report adds a page to the Admin, **Reports → Sales → All Orders**, that tells you what your store sold in any date range: how many orders, how many units, the products and the shipping without VAT, the VAT, the total, the discounts given, what has been paid and what has been refunded. It counts **every order status**, including orders that are not invoiced yet, and it reads the orders directly, so the figures are right the moment an order is placed. Group them per day, month or year, and see the same figures per order status, per payment method and, if you sell on marketplaces, per sales channel. A second page, **Reports → Products → All Ordered Products**, lists the products of the same orders with their value without and with VAT, and the products given free apart. Export to CSV or Excel. No account, no external service, nothing on the storefront.
 
 ![Reports → Sales → All Orders, per month](docs/images/by-month.png)
 
@@ -37,7 +37,8 @@ Nothing to configure: open **Reports → Sales → All Orders**.
 - **Canceled orders out by default**, one tick away. Only statuses your orders actually have are listed.
 - **Store-local days**, daylight saving changes included; a store view filter when there is more than one.
 - **CSV and Excel export** of what you are looking at.
-- **Own ACL resource** `Slova_SalesReport::all_orders` (*Reports → Sales → All Orders (Slova)*).
+- **Per product**, on a second page with the same filter, the products given free apart (see [All Ordered Products](#all-ordered-products)).
+- **Own ACL resources** `Slova_SalesReport::all_orders` (*Reports → Sales → All Orders (Slova)*) and `Slova_SalesReport::ordered_products` (*Reports → Products → All Ordered Products (Slova)*).
 
 ![The filter](docs/images/filters.png)
 
@@ -64,6 +65,24 @@ How the net figures are computed, from `sales_order` in the base currency:
 ![Per day, October: the daylight saving change on the 25th](docs/images/by-day.png)
 
 ![Per status](docs/images/by-status.png)
+
+## All Ordered Products
+
+**Reports → Products → All Ordered Products** takes the same filter (days, statuses, store view) and lists the products of those orders, the largest value first:
+
+| Column | Meaning |
+|---|---|
+| Units | Units ordered |
+| Value excl. VAT | After discounts, without VAT |
+| Value incl. VAT | After discounts, with VAT |
+
+Below it, **Given free** lists the products whose discount took their whole price, with the units: free gifts, and any product a cart rule gave away. They are not in the first table, so its units are the units customers paid for.
+
+- The total value excl. VAT equals *Products excl. VAT* on All Orders for the same filter.
+- A configurable or bundle product is one row with its own SKU (the current one in the catalog); its parts are not counted again.
+- Magento's own *Reports → Products → Ordered* counts every unit, given free or not, and has no values.
+
+Links above the filter switch between the two pages and keep the range and the statuses.
 
 ## Sales channels
 

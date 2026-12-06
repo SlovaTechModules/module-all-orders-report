@@ -17,6 +17,12 @@
                 <arguments>
                     <argument name="view_model" xsi:type="object">Slova\SalesReport\ViewModel\Report</argument>
                 </arguments>
+                <block class="Magento\Backend\Block\Template" name="slova_salesreport.report.filter" as="filter"
+                       template="Slova_SalesReport::filter.phtml">
+                    <arguments>
+                        <argument name="view_model" xsi:type="object">Slova\SalesReport\ViewModel\Report</argument>
+                    </arguments>
+                </block>
             </block>
         </referenceContainer>
     </body>
