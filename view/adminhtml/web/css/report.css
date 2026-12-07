@@ -69,6 +69,15 @@
     color: #a33;
 }
 
+/* No order has this status now: kept in the list so it does not come and go, drawn grey. */
+.slova-sr__status--empty {
+    color: #999;
+}
+
+.slova-sr__status--empty.slova-sr__status--canceled {
+    color: #c99;
+}
+
 .slova-sr__note {
     color: #666;
     font-size: 1.2rem;

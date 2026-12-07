@@ -97,8 +97,14 @@ $tabs = $viewModel->getTabs();
     <fieldset class="slova-sr__statuses">
         <legend><?= $escaper->escapeHtml(__('Order statuses')) ?></legend>
         <?php foreach ($viewModel->getStatusOptions() as $code => $label): ?>
+            <?php
+            $class = in_array($code, $canceled, true) ? ' slova-sr__status--canceled' : '';
+            $used = $viewModel->isStatusUsed((string)$code);
+            $class .= $used ? '' : ' slova-sr__status--empty';
+            ?>
             <input type="hidden" name="shown[]" value="<?= $escaper->escapeHtmlAttr($code) ?>">
-            <label class="slova-sr__status<?= in_array($code, $canceled, true) ? ' slova-sr__status--canceled' : '' ?>">
+            <label class="slova-sr__status<?= $escaper->escapeHtmlAttr($class) ?>"
+                <?php if (!$used): ?>title="<?= $escaper->escapeHtmlAttr(__('No order has this status now.')) ?>"<?php endif; ?>>
                 <input type="checkbox" name="status[]" value="<?= $escaper->escapeHtmlAttr($code) ?>"
                     <?= $viewModel->isStatusSelected((string)$code) ? 'checked' : '' ?>>
                 <?= $escaper->escapeHtml($label) ?>

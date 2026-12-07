@@ -36,8 +36,14 @@ class StatusSource
     }
 
     /**
-     * The statuses orders actually have (a status no order ever had cannot change the figures):
-     * code => admin label, in label order. Two statuses with the same label get their code added.
+     * @var string[]|null
+     */
+    private ?array $used = null;
+
+    /**
+     * The statuses of the filter: code => admin label, in label order. Every status assigned to an
+     * order state, so the list stays the same while orders move between statuses, plus any status
+     * orders have that is not assigned (any more). Two statuses with the same label get their code added.
      *
      * @return array<string, string>
      */
@@ -50,14 +56,13 @@ class StatusSource
             }
 
             $connection = $this->resource->getConnection('sales');
-            $used = $connection->fetchCol(
+            $assigned = $connection->fetchCol(
                 $connection->select()->distinct()
-                    ->from($this->resource->getTableName('sales_order', 'sales'), ['status'])
-                    ->where('status IS NOT NULL')
+                    ->from($this->resource->getTableName('sales_order_status_state', 'sales'), ['status'])
             );
 
             $labels = [];
-            foreach ($used as $code) {
+            foreach (array_unique(array_merge($assigned, $this->getUsed())) as $code) {
                 $labels[(string)$code] = $all[(string)$code] ?? (string)$code;
             }
             $counts = array_count_values($labels);
@@ -71,6 +76,25 @@ class StatusSource
         }
 
         return $this->labels;
+    }
+
+    /**
+     * The statuses orders have now; the others are drawn grey in the filter.
+     *
+     * @return string[]
+     */
+    public function getUsed(): array
+    {
+        if ($this->used === null) {
+            $connection = $this->resource->getConnection('sales');
+            $this->used = array_map('strval', $connection->fetchCol(
+                $connection->select()->distinct()
+                    ->from($this->resource->getTableName('sales_order', 'sales'), ['status'])
+                    ->where('status IS NOT NULL')
+            ));
+        }
+
+        return $this->used;
     }
 
     /**

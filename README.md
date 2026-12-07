@@ -34,7 +34,7 @@ Nothing to configure: open **Reports → Sales → All Orders**.
 - **Per status and per payment method** for the same range.
 - **Per sales channel**: your own website and each marketplace whose orders are imported into Magento, as a table and as a filter on both pages (see [Sales channels](#sales-channels)).
 - **Net figures that add up** on every row: products without VAT (after discounts) + shipping without VAT + VAT = total, whether catalog prices include VAT or not.
-- **Canceled orders out by default**, one tick away. Only statuses your orders actually have are listed.
+- **Canceled orders out by default**, one tick away. Every order status is listed, always in the same place; those no order has now are grey, and ticked like the others, so an order that reaches one later counts.
 - **Store-local days**, daylight saving changes included; a store view filter when there is more than one.
 - **CSV and Excel export** of what you are looking at.
 - **Per product**, on a second page with the same filter, the products given free apart (see [All Ordered Products](#all-ordered-products)).

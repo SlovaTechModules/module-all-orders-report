@@ -256,6 +256,17 @@ class Report implements ArgumentInterface
     }
 
     /**
+     * Does any order have this status now? The others are drawn grey.
+     *
+     * @param string $code
+     * @return bool
+     */
+    public function isStatusUsed(string $code): bool
+    {
+        return in_array($code, $this->statusSource->getUsed(), true);
+    }
+
+    /**
      * @return string[]
      */
     public function getCanceledStatuses(): array

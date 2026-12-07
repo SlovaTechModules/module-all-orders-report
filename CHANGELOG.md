@@ -2,7 +2,8 @@
 
 ## 1.3.1 – 2026-12-07
 
-- A status that appears after the filter was sent now counts. The filter lists only the statuses orders have, so a short-lived status (such as a "received" status orders leave within the hour) could be missing from the form when you sent it, and later orders in that status were left out of the links from that page (quick ranges, the other page, exports) and of saved links. The form now remembers the statuses it showed, and a new one counts like in the default selection, unless it is a canceled status.
+- The filter lists every order status, not only those orders have now; a status no order has is grey, ticked like the others. Before, a short-lived status (such as a "received" status orders leave within the hour) could be missing from the form when you sent it, and later orders in that status were left out of the links made from that page (quick ranges, the other page, exports).
+- The form and its links also remember the statuses they listed, so a status created later counts like in the default selection, unless it is a canceled status.
 
 ## 1.3.0 – 2026-12-06
 
