@@ -27,6 +27,8 @@ class ReportFilter
      * @param string[] $statuses Order status codes; empty = every status
      * @param int|null $storeId Store view; null = all store views
      * @param string|null $channel ChannelSource::WEBSITE or a marketplace name; null = every channel
+     * @param string[] $shown The statuses the selection was made from; a status orders get later is
+     *     not in it, and counts by default (see FilterResolver)
      */
     public function __construct(
         public readonly string $from,
@@ -34,7 +36,8 @@ class ReportFilter
         public readonly string $period,
         public readonly array $statuses,
         public readonly ?int $storeId,
-        public readonly ?string $channel = null
+        public readonly ?string $channel = null,
+        public readonly array $shown = []
     ) {
     }
 
@@ -57,6 +60,9 @@ class ReportFilter
         }
         if ($this->channel !== null) {
             $query['channel'] = $this->channel;
+        }
+        if ($this->statuses && $this->shown) {
+            $query['shown'] = array_values($this->shown);
         }
 
         return $query;

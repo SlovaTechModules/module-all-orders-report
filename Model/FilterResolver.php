@@ -59,7 +59,8 @@ class FilterResolver
             $period,
             $this->statuses($request),
             $this->storeId($request),
-            $this->channel($request)
+            $this->channel($request),
+            array_map('strval', array_keys($this->statusSource->getLabels()))
         );
     }
 
@@ -100,6 +101,11 @@ class FilterResolver
      * Statuses ticked in the form. On the first visit (form not applied yet) the default selection;
      * an applied form with nothing ticked means every status.
      *
+     * The filter lists only the statuses orders have, so a status can appear after the form was sent
+     * (an order reaches a status no order had then). The form and the links carry the statuses it
+     * showed ("shown"); a status missing from them counts, like in the default selection, unless it
+     * means canceled.
+     *
      * @param RequestInterface $request
      * @return string[]
      */
@@ -110,13 +116,39 @@ class FilterResolver
         }
 
         $known = $this->statusSource->getLabels();
-        $ticked = (array)$request->getParam('status', []);
-        $statuses = array_values(array_filter(
-            array_map('strval', $ticked),
-            static fn (string $code): bool => isset($known[$code])
-        ));
+        $statuses = $this->codes($request->getParam('status', []), $known);
+        if (!$statuses) {
+            return [];
+        }
+
+        $shown = $this->codes($request->getParam('shown', []), $known);
+        if ($shown) {
+            $canceled = $this->statusSource->getCanceledStatuses();
+            foreach (array_keys($known) as $code) {
+                $code = (string)$code;
+                if (!in_array($code, $shown, true) && !in_array($code, $canceled, true)) {
+                    $statuses[] = $code;
+                }
+            }
+            $statuses = array_values(array_unique($statuses));
+        }
 
         return count($statuses) === count($known) ? [] : $statuses;
+    }
+
+    /**
+     * Status codes of a request parameter that orders have.
+     *
+     * @param mixed $value
+     * @param array<string, string> $known
+     * @return string[]
+     */
+    private function codes(mixed $value, array $known): array
+    {
+        return array_values(array_filter(
+            array_map('strval', array_filter((array)$value, 'is_scalar')),
+            static fn (string $code): bool => isset($known[$code])
+        ));
     }
 
     /**
