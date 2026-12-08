@@ -85,6 +85,11 @@ $tabs = $viewModel->getTabs();
         <?php endif; ?>
         <div class="slova-sr__actions">
             <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Show Report')) ?></button>
+            <?php /* The page without parameters opens with the default filter: nothing is kept in the session. */ ?>
+            <a class="action-secondary slova-sr__reset" href="<?= $escaper->escapeUrl($viewModel->getFormUrl()) ?>"
+               title="<?= $escaper->escapeHtmlAttr(__('Back to this month, the default statuses, every store view and channel.')) ?>">
+                <?= $escaper->escapeHtml(__('Reset Filters')) ?>
+            </a>
             <a class="action-secondary" href="<?= $escaper->escapeUrl($viewModel->getExportUrl('csv')) ?>">
                 <?= $escaper->escapeHtml(__('Export CSV')) ?>
             </a>

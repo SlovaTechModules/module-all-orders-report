@@ -29,7 +29,7 @@ Nothing to configure: open **Reports → Sales → All Orders**. To choose which
 
 ## What it does
 
-- **Every order, any date range**, with quick ranges: Today, Last 7 days, This month, Last month, This year, Last year.
+- **Every order, any date range**, with quick ranges: Today, Last 7 days, This month, Last month, This year, Last year, and a **Reset Filters** button back to this month and the default statuses.
 - **Per day, per month or per year**, empty periods shown as zero rows, and a totals row.
 - **Per status and per payment method** for the same range.
 - **Per sales channel**: your own website and each marketplace whose orders are imported into Magento, as a table and as a filter on both pages (see [Sales channels](#sales-channels)).
