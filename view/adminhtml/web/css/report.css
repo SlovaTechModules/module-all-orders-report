@@ -65,7 +65,7 @@
     white-space: nowrap;
 }
 
-.slova-sr__status--canceled {
+.slova-sr__status--lost {
     color: #a33;
 }
 
@@ -74,7 +74,7 @@
     color: #999;
 }
 
-.slova-sr__status--empty.slova-sr__status--canceled {
+.slova-sr__status--empty.slova-sr__status--lost {
     color: #c99;
 }
 
@@ -132,6 +132,15 @@
     border-color: #514943;
 }
 
+.slova-sr__kpi--lost .slova-sr__kpi-value,
+.slova-sr__table td.slova-sr__lost {
+    color: #a33;
+}
+
+.slova-sr__table .slova-sr__kept {
+    font-weight: 700;
+}
+
 .slova-sr__kpi-label {
     color: #666;
 }
@@ -162,11 +171,11 @@
 /* Fixed layout: every table gets the same column widths, whatever its labels and figures. */
 .slova-sr .slova-sr__table {
     table-layout: fixed;
-    min-width: 1100px;
+    min-width: 1200px;
 }
 
 .slova-sr__col-label {
-    width: 16%;
+    width: 14%;
 }
 
 .slova-sr__col-count {
@@ -174,7 +183,7 @@
 }
 
 .slova-sr__col-amount {
-    width: 10%;
+    width: 9%;
 }
 
 .slova-sr__table .slova-sr__num {

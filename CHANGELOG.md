@@ -7,6 +7,11 @@
   - Choose them yourself in Stores > Configuration > Sales > Sales > All Orders and Products Report > Statuses Left Out by Default.
   - Upgrading changes the figures the report opens with when your store has orders in those states; tick them to see the figures as before.
 - A status added later counts in older links unless it is one of those left out by default (before: unless it was a canceled status).
+- New columns after Total: **Lost or refunded**, as a negative amount, and **Total kept** = Total + Lost or refunded, also shown above the tables.
+  - Lost or refunded is the whole total of orders whose money will never come, plus the credit memo refunds of the other orders. Ticking those statuses or not, the total kept stays the same.
+  - Out of the box these are the statuses of the canceled and closed states. Choose them in Stores > Configuration > Sales > Sales > All Orders and Products Report > Statuses Whose Money Is Lost, for example to add a "payment failed" status assigned to another state.
+  - The lost statuses are the red ones in the filter (before: the canceled ones).
+- The Refunded amount column is gone: its credit memos are in Lost or refunded. Exports change the same way.
 
 ## 1.3.1 – 2026-12-07
 

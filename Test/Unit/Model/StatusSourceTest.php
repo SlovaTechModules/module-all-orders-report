@@ -29,25 +29,66 @@ class StatusSourceTest extends TestCase
         'processing' => ['processing' => 'Processing'],
     ];
 
-    private function excluded(mixed $configValue): array
+    /**
+     * @param array<string, mixed> $config path => value
+     */
+    private function source(array $config): StatusSource
     {
         $orderConfig = $this->createStub(OrderConfig::class);
         $orderConfig->method('getStateStatuses')->willReturnCallback(
             static fn ($state): array => self::STATES[$state] ?? []
         );
         $scopeConfig = $this->createStub(ScopeConfigInterface::class);
-        $scopeConfig->method('getValue')->willReturn($configValue);
+        $scopeConfig->method('getValue')->willReturnCallback(
+            static fn ($path): mixed => $config[$path] ?? null
+        );
 
-        $source = new StatusSource(
+        return new StatusSource(
             $this->createStub(StatusCollectionFactory::class),
             $orderConfig,
             $this->createStub(ResourceConnection::class),
             $scopeConfig
         );
-        $excluded = $source->getExcludedStatuses();
+    }
+
+    private function excluded(mixed $configValue): array
+    {
+        $excluded = $this->source([StatusSource::XML_PATH_EXCLUDED => $configValue])->getExcludedStatuses();
         sort($excluded);
 
         return $excluded;
+    }
+
+    private function lost(mixed $configValue): array
+    {
+        $lost = $this->source([StatusSource::XML_PATH_LOST => $configValue])->getLostStatuses();
+        sort($lost);
+
+        return $lost;
+    }
+
+    public function testNotConfiguredTheMoneyOfCanceledAndClosedOrdersIsLost(): void
+    {
+        $this->assertSame(['canceled', 'closed', 'returned'], $this->lost(null));
+    }
+
+    public function testConfiguredLostListIsTakenAsIs(): void
+    {
+        $this->assertSame(
+            ['canceled', 'payment_failed', 'returned'],
+            $this->lost('returned, payment_failed,canceled')
+        );
+        $this->assertSame([], $this->lost(''));
+    }
+
+    public function testTheTwoListsAreSetApart(): void
+    {
+        $source = $this->source([
+            StatusSource::XML_PATH_EXCLUDED => 'preorder',
+            StatusSource::XML_PATH_LOST => 'returned',
+        ]);
+        $this->assertSame(['preorder'], $source->getExcludedStatuses());
+        $this->assertSame(['returned'], $source->getLostStatuses());
     }
 
     public function testNotConfiguredLeavesOutTheStatesWhoseMoneyIsNotCollected(): void

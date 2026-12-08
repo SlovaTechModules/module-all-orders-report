@@ -15,7 +15,7 @@ use Magento\Sales\Model\Order\Config as OrderConfig;
 use Magento\Sales\Model\ResourceModel\Order\Status\CollectionFactory as StatusCollectionFactory;
 
 /**
- * Order statuses for the filter, which of them mean "canceled", and which are left out by default.
+ * Order statuses for the filter, which are left out by default, and which mean the money is lost.
  */
 class StatusSource
 {
@@ -35,6 +35,20 @@ class StatusSource
         Order::STATE_HOLDED,
         Order::STATE_PENDING_PAYMENT,
         Order::STATE_PAYMENT_REVIEW,
+    ];
+
+    /**
+     * Stores > Configuration > Sales > Sales > All Orders and Products Report: the statuses whose
+     * money is lost for good. Not set: the statuses of {@see LOST_STATES}. Saved empty: none.
+     */
+    public const XML_PATH_LOST = 'sales/slova_salesreport/lost_statuses';
+
+    /**
+     * Order states whose money will never come: canceled, refunded or returned (closed).
+     */
+    public const LOST_STATES = [
+        Order::STATE_CANCELED,
+        Order::STATE_CLOSED,
     ];
 
     /**
@@ -148,14 +162,39 @@ class StatusSource
      */
     public function getExcludedStatuses(): array
     {
-        $value = $this->scopeConfig->getValue(self::XML_PATH_EXCLUDED);
+        return $this->configured(self::XML_PATH_EXCLUDED, self::UNCOLLECTED_STATES);
+    }
+
+    /**
+     * Statuses whose money is lost for good: their orders count in full under "Lost or refunded",
+     * so the total kept is the same whether they are ticked or not.
+     *
+     * Set in the configuration; not set, the statuses of the canceled and closed states.
+     *
+     * @return string[]
+     */
+    public function getLostStatuses(): array
+    {
+        return $this->configured(self::XML_PATH_LOST, self::LOST_STATES);
+    }
+
+    /**
+     * A status list from the configuration; not set, every status of the given states.
+     *
+     * @param string $path
+     * @param string[] $states
+     * @return string[]
+     */
+    private function configured(string $path, array $states): array
+    {
+        $value = $this->scopeConfig->getValue($path);
         if ($value === null) {
-            $excluded = [];
-            foreach (self::UNCOLLECTED_STATES as $state) {
-                $excluded[] = array_map('strval', array_keys($this->orderConfig->getStateStatuses($state)));
+            $statuses = [];
+            foreach ($states as $state) {
+                $statuses[] = array_map('strval', array_keys($this->orderConfig->getStateStatuses($state)));
             }
 
-            return array_values(array_unique(array_merge($this->getCanceledStatuses(), ...$excluded)));
+            return array_values(array_unique(array_merge($this->getCanceledStatuses(), ...$statuses)));
         }
 
         return array_values(array_filter(array_map('trim', explode(',', (string)$value)), 'strlen'));

@@ -67,7 +67,7 @@ $renderTable = static function (string $firstHeading, array $rows, ?array $total
                         <?= $escaper->escapeHtml($periods ? $viewModel->formatPeriod($row['key']) : $row['label']) ?>
                     </td>
                     <?php foreach (array_keys($headings) as $column): ?>
-                        <td class="slova-sr__num<?= $escaper->escapeHtmlAttr($viewModel->getCellClass($column)) ?>">
+                        <td class="slova-sr__num<?= $escaper->escapeHtmlAttr($viewModel->getCellClass($column, $row[$column])) ?>">
                             <?= $escaper->escapeHtml($viewModel->formatCell($column, $row[$column])) ?>
                         </td>
                     <?php endforeach; ?>
@@ -95,8 +95,12 @@ $renderTable = static function (string $firstHeading, array $rows, ?array $total
     <?= $block->getChildHtml('filter') ?>
 
     <section class="slova-sr__summary" aria-label="<?= $escaper->escapeHtmlAttr(__('Summary')) ?>">
-        <?php foreach (['orders', 'products_net', 'shipping_net', 'tax', 'grand_total'] as $column): ?>
-            <div class="slova-sr__kpi<?= $column === 'grand_total' ? ' slova-sr__kpi--total' : '' ?>">
+        <?php foreach (['orders', 'products_net', 'shipping_net', 'tax', 'grand_total', 'lost', 'kept'] as $column): ?>
+            <div class="slova-sr__kpi<?= $escaper->escapeHtmlAttr(match (true) {
+                $column === 'kept' => ' slova-sr__kpi--total',
+                $column === 'lost' && $result->totals[$column] < 0 => ' slova-sr__kpi--lost',
+                default => '',
+            }) ?>">
                 <span class="slova-sr__kpi-label"><?= $escaper->escapeHtml($headings[$column]) ?></span>
                 <strong class="slova-sr__kpi-value">
                     <?= $escaper->escapeHtml($viewModel->formatCell($column, $result->totals[$column])) ?>
@@ -106,7 +110,7 @@ $renderTable = static function (string $firstHeading, array $rows, ?array $total
     </section>
     <p class="slova-sr__note">
         <?= $escaper->escapeHtml(__(
-            'Amounts in %1 (base currency), read live from the orders. Products + shipping + VAT = total; products are after discounts.',
+            'Amounts in %1 (base currency), read live from the orders. Products + shipping + VAT = total; products are after discounts. Total - lost or refunded = total kept.',
             $result->currency
         )) ?>
     </p>

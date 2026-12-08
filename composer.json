@@ -1,6 +1,6 @@
 {
     "name": "slova/module-all-orders-report",
-    "description": "Admin report of all orders in any date range, every status included (pending cash-on-delivery orders too), read live from the orders: count, net products, net shipping, VAT, total, paid and refunded, by day, month or year, by status, by payment method and by sales channel; and the ordered products with their value excl. and incl. VAT, free gifts apart. CSV and Excel export.",
+    "description": "Admin report of all orders in any date range, every status included (pending cash-on-delivery orders too), read live from the orders: count, net products, net shipping, VAT, total, lost or refunded and total kept, paid, by day, month or year, by status, by payment method and by sales channel; and the ordered products with their value excl. and incl. VAT, free gifts apart. CSV and Excel export.",
     "type": "magento2-module",
     "version": "1.4.0",
     "license": "MIT",

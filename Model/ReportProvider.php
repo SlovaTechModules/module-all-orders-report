@@ -23,6 +23,9 @@ use Magento\Store\Model\StoreManagerInterface;
  * - products (net, after discounts) = total - VAT - shipping (net)
  * - discounts (net) = discount amount - the VAT inside it (tax compensation), so it is net whether
  *   catalog prices include VAT or not
+ * - lost or refunded (negative) = the whole total of orders in a lost status (canceled, failed,
+ *   returned: {@see StatusSource::getLostStatuses()}), credit memo refunds of the others
+ * - total kept = total + lost or refunded, the same whether the lost statuses are ticked or not
  */
 class ReportProvider
 {
@@ -33,9 +36,10 @@ class ReportProvider
         'shipping_net',
         'tax',
         'grand_total',
+        'lost',
+        'kept',
         'discount_net',
         'paid',
-        'refunded',
     ];
 
     private const SHIPPING_NET = '(IFNULL(o.base_shipping_amount, 0)'
@@ -162,7 +166,7 @@ class ReportProvider
     private function rows(AdapterInterface $connection, Select $select, string $groupExpr): array
     {
         $columns = ['group_key' => new \Zend_Db_Expr($groupExpr)];
-        foreach ($this->aggregates() as $alias => $expr) {
+        foreach ($this->aggregates($connection) as $alias => $expr) {
             $columns[$alias] = new \Zend_Db_Expr($expr);
         }
         $select->columns($columns)->group('group_key');
@@ -180,11 +184,18 @@ class ReportProvider
     /**
      * SQL of each column.
      *
+     * @param AdapterInterface $connection
      * @return array<string, string>
      */
-    private function aggregates(): array
+    private function aggregates(AdapterInterface $connection): array
     {
         $ship = self::SHIPPING_NET;
+        $refunded = 'IFNULL(o.base_total_refunded, 0)';
+        $lostStatuses = $this->statusSource->getLostStatuses();
+        $lost = $lostStatuses
+            ? $connection->quoteInto('CASE WHEN o.status IN (?)', $lostStatuses)
+                . " THEN GREATEST(IFNULL(o.base_grand_total, 0), $refunded) ELSE $refunded END"
+            : $refunded;
 
         return [
             'orders' => 'COUNT(o.entity_id)',
@@ -193,11 +204,12 @@ class ReportProvider
             'shipping_net' => "SUM($ship)",
             'tax' => 'SUM(IFNULL(o.base_tax_amount, 0))',
             'grand_total' => 'SUM(IFNULL(o.base_grand_total, 0))',
+            'lost' => "-SUM($lost)",
+            'kept' => "SUM(IFNULL(o.base_grand_total, 0) - ($lost))",
             'discount_net' => 'SUM(ABS(IFNULL(o.base_discount_amount, 0))'
                 . ' - IFNULL(o.base_discount_tax_compensation_amount, 0)'
                 . ' - IFNULL(o.base_shipping_discount_tax_compensation_amnt, 0))',
             'paid' => 'SUM(IFNULL(o.base_total_paid, 0))',
-            'refunded' => 'SUM(IFNULL(o.base_total_refunded, 0))',
         ];
     }
 
@@ -212,7 +224,8 @@ class ReportProvider
         $out = [];
         foreach (self::COLUMNS as $column) {
             $value = $row[$column] ?? 0;
-            $out[$column] = $column === 'orders' ? (int)$value : round((float)$value, 4);
+            // + 0.0 turns -0.0 (no loss in the row) into 0.0, so no "-0" in the exports.
+            $out[$column] = $column === 'orders' ? (int)$value : round((float)$value, 4) + 0.0;
         }
 
         return $out;

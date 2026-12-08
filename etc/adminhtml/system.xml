@@ -18,6 +18,13 @@
                     <can_be_empty>1</can_be_empty>
                     <comment>Unticked when the report opens; one tick brings them back. Never saved: the statuses of the canceled, closed (refunded), on hold, pending payment and payment review states. Saved with none selected: every status counts.</comment>
                 </field>
+                <field id="lost_statuses" translate="label comment" type="multiselect" sortOrder="20"
+                       showInDefault="1" canRestore="1">
+                    <label>Statuses Whose Money Is Lost</label>
+                    <source_model>Slova\SalesReport\Model\Config\Source\Statuses</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <comment>Money that will never come: these orders count in full under "Lost or refunded", so the total kept is the same whether they are ticked or not. Credit memo refunds count there for every order. Never saved: the statuses of the canceled and closed states.</comment>
+                </field>
             </group>
         </section>
     </system>

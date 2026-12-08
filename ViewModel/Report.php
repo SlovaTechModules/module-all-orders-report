@@ -183,7 +183,7 @@ class Report implements ArgumentInterface
      */
     public function isSecondary(string $column): bool
     {
-        return in_array($column, ['discount_net', 'paid', 'refunded'], true);
+        return in_array($column, ['discount_net', 'paid'], true);
     }
 
     /**
@@ -203,16 +203,23 @@ class Report implements ArgumentInterface
     }
 
     /**
-     * Extra classes of a column's cells: secondary columns are lighter, the first of them has a divider.
+     * Extra classes of a column's cells: secondary columns are lighter, the first of them has a divider;
+     * a loss is red, the total kept bold.
      *
      * @param string $column
+     * @param float|int $value The cell's figure; none for headings
      * @return string
      */
-    public function getCellClass(string $column): string
+    public function getCellClass(string $column, float|int $value = 0): string
     {
         $class = $this->isSecondary($column) ? ' slova-sr__secondary' : '';
 
-        return $column === 'discount_net' ? $class . ' slova-sr__split' : $class;
+        return $class . match (true) {
+            $column === 'discount_net' => ' slova-sr__split',
+            $column === 'lost' && $value < 0 => ' slova-sr__lost',
+            $column === 'kept' => ' slova-sr__kept',
+            default => '',
+        };
     }
 
     /**
@@ -267,11 +274,13 @@ class Report implements ArgumentInterface
     }
 
     /**
+     * Statuses whose money is lost (drawn red in the filter).
+     *
      * @return string[]
      */
-    public function getCanceledStatuses(): array
+    public function getLostStatuses(): array
     {
-        return $this->statusSource->getCanceledStatuses();
+        return $this->statusSource->getLostStatuses();
     }
 
     /**

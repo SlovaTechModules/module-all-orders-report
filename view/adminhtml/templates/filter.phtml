@@ -19,7 +19,7 @@ use Slova\SalesReport\ViewModel\Report;
  */
 $viewModel = $block->getData('view_model');
 $filter = $viewModel->getFilter();
-$canceled = $viewModel->getCanceledStatuses();
+$lost = $viewModel->getLostStatuses();
 $storeOptions = $viewModel->getStoreOptions();
 $channelOptions = $viewModel->getChannelOptions();
 $tabs = $viewModel->getTabs();
@@ -98,7 +98,7 @@ $tabs = $viewModel->getTabs();
         <legend><?= $escaper->escapeHtml(__('Order statuses')) ?></legend>
         <?php foreach ($viewModel->getStatusOptions() as $code => $label): ?>
             <?php
-            $class = in_array($code, $canceled, true) ? ' slova-sr__status--canceled' : '';
+            $class = in_array($code, $lost, true) ? ' slova-sr__status--lost' : '';
             $used = $viewModel->isStatusUsed((string)$code);
             $class .= $used ? '' : ' slova-sr__status--empty';
             ?>
