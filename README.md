@@ -79,10 +79,13 @@ How the net figures are computed, from `sales_order` in the base currency:
 | Units | Units ordered |
 | Value excl. VAT | After discounts, without VAT |
 | Value incl. VAT | After discounts, with VAT |
+| Lost or refunded | Negative: the whole value incl. VAT of the product in orders with a [lost status](#lost-or-refunded), what credit memos refunded on it in the others |
+| Value kept | Value incl. VAT + Lost or refunded: the same whether the lost statuses are ticked or not |
 
 Below it, **Given free** lists the products whose discount took their whole price, with the units: free gifts, and any product a cart rule gave away. They are not in the first table, so its units are the units customers paid for.
 
 - The total value excl. VAT equals *Products excl. VAT* on All Orders for the same filter.
+- *Lost or refunded* here counts the products only; on All Orders it also counts the shipping of those orders.
 - A configurable or bundle product is one row with its own SKU (the current one in the catalog); its parts are not counted again.
 - Magento's own *Reports → Products → Ordered* counts every unit, given free or not, and has no values.
 

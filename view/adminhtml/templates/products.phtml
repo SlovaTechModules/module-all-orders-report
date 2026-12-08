@@ -48,7 +48,7 @@ $renderTable = static function (
                 <th class="data-grid-th slova-sr__label">SKU</th>
                 <?php foreach ($columns as $column): ?>
                     <?php $hint = $viewModel->getHint($column); ?>
-                    <th class="data-grid-th slova-sr__num"
+                    <th class="data-grid-th slova-sr__num<?= $escaper->escapeHtmlAttr($viewModel->getCellClass($column)) ?>"
                         <?php if ($hint): ?>title="<?= $escaper->escapeHtmlAttr($hint) ?>"<?php endif; ?>>
                         <?= $escaper->escapeHtml($headings[$column]) ?>
                     </th>
@@ -68,7 +68,9 @@ $renderTable = static function (
                     <td class="slova-sr__label"><?= $escaper->escapeHtml($row['label']) ?></td>
                     <td class="slova-sr__label slova-sr__sku"><?= $escaper->escapeHtml($row['sku']) ?></td>
                     <?php foreach ($columns as $column): ?>
-                        <td class="slova-sr__num"><?= $escaper->escapeHtml($viewModel->formatCell($column, $row[$column])) ?></td>
+                        <td class="slova-sr__num<?= $escaper->escapeHtmlAttr($viewModel->getCellClass($column, $row[$column])) ?>">
+                            <?= $escaper->escapeHtml($viewModel->formatCell($column, $row[$column])) ?>
+                        </td>
                     <?php endforeach; ?>
                 </tr>
             <?php endforeach; ?>
@@ -77,7 +79,9 @@ $renderTable = static function (
             <tr>
                 <th class="slova-sr__label" colspan="2"><?= $escaper->escapeHtml(__('Total')) ?></th>
                 <?php foreach ($columns as $column): ?>
-                    <th class="slova-sr__num"><?= $escaper->escapeHtml($viewModel->formatCell($column, $totals[$column])) ?></th>
+                    <th class="slova-sr__num<?= $escaper->escapeHtmlAttr($viewModel->getCellClass($column)) ?>">
+                        <?= $escaper->escapeHtml($viewModel->formatCell($column, $totals[$column])) ?>
+                    </th>
                 <?php endforeach; ?>
             </tr>
             </tfoot>
@@ -90,8 +94,12 @@ $renderTable = static function (
     <?= $block->getChildHtml('filter') ?>
 
     <section class="slova-sr__summary" aria-label="<?= $escaper->escapeHtmlAttr(__('Summary')) ?>">
-        <?php foreach (['qty', 'net', 'gross'] as $column): ?>
-            <div class="slova-sr__kpi<?= $column === 'gross' ? ' slova-sr__kpi--total' : '' ?>">
+        <?php foreach (['qty', 'net', 'gross', 'lost', 'kept'] as $column): ?>
+            <div class="slova-sr__kpi<?= $escaper->escapeHtmlAttr(match (true) {
+                $column === 'kept' => ' slova-sr__kpi--total',
+                $column === 'lost' && $result->soldTotals[$column] < 0 => ' slova-sr__kpi--lost',
+                default => '',
+            }) ?>">
                 <span class="slova-sr__kpi-label"><?= $escaper->escapeHtml($headings[$column]) ?></span>
                 <strong class="slova-sr__kpi-value">
                     <?= $escaper->escapeHtml($viewModel->formatCell($column, $result->soldTotals[$column])) ?>
@@ -107,7 +115,7 @@ $renderTable = static function (
     </section>
     <p class="slova-sr__note">
         <?= $escaper->escapeHtml(__(
-            'Amounts in %1 (base currency), after discounts, read live from the orders. Value excl. VAT adds up to Products excl. VAT on All Orders. A product whose discount takes its whole price counts as given free.',
+            'Amounts in %1 (base currency), after discounts, read live from the orders. Value excl. VAT adds up to Products excl. VAT on All Orders. Value incl. VAT - lost or refunded = value kept. A product whose discount takes its whole price counts as given free.',
             $result->currency
         )) ?>
     </p>
@@ -117,7 +125,7 @@ $renderTable = static function (
         (string)__('Ordered product'),
         $result->sold,
         $result->soldTotals,
-        ['qty', 'net', 'gross'],
+        ['qty', 'net', 'gross', 'lost', 'kept'],
         (string)__('No orders match the filter.')
     ); ?>
 

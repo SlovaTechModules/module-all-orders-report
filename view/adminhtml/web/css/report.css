@@ -264,23 +264,23 @@
 
 /* Products: one wide name column, the SKU, then the figures. */
 .slova-sr .slova-sr__table--products {
-    min-width: 800px;
+    min-width: 1000px;
 }
 
 .slova-sr__col-product {
-    width: 46%;
+    width: 36%;
 }
 
 .slova-sr__col-sku {
-    width: 16%;
+    width: 14%;
 }
 
 .slova-sr__col-units {
-    width: 10%;
+    width: 8%;
 }
 
 .slova-sr__col-value {
-    width: 14%;
+    width: 10.5%;
 }
 
 .slova-sr__table .slova-sr__sku {

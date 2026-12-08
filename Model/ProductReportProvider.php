@@ -22,23 +22,34 @@ use Magento\Framework\App\ResourceConnection;
  * - value incl. VAT = value excl. VAT + the line's VAT
  * - a gift is a line with a price whose discount takes all of it (value excl. VAT is zero): free gifts,
  *   and any product a cart rule gave away
+ * - lost or refunded (negative) = the whole value incl. VAT of lines whose order is in a lost status
+ *   ({@see StatusSource::getLostStatuses()}), the value incl. VAT refunded with credit memos for the others
+ * - value kept = value incl. VAT + lost or refunded, the same whether the lost statuses are ticked or not
  */
 class ProductReportProvider
 {
-    public const COLUMNS = ['qty', 'net', 'gross'];
+    public const COLUMNS = ['qty', 'net', 'gross', 'lost', 'kept'];
 
     private const NET = '(IFNULL(i.base_row_total, 0) - IFNULL(i.base_discount_amount, 0)'
         . ' + IFNULL(i.base_discount_tax_compensation_amount, 0))';
 
     /**
+     * What credit memos gave back on the line, incl. VAT: the same terms as NET + VAT, refunded.
+     */
+    private const REFUNDED = '(IFNULL(i.base_amount_refunded, 0) - IFNULL(i.base_discount_refunded, 0)'
+        . ' + IFNULL(i.base_discount_tax_compensation_refunded, 0) + IFNULL(i.base_tax_refunded, 0))';
+
+    /**
      * @param ResourceConnection $resource
      * @param LocalTime $localTime
      * @param ReportProvider $reportProvider
+     * @param StatusSource $statusSource
      */
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly LocalTime $localTime,
-        private readonly ReportProvider $reportProvider
+        private readonly ReportProvider $reportProvider,
+        private readonly StatusSource $statusSource
     ) {
     }
 
@@ -56,6 +67,13 @@ class ProductReportProvider
         );
 
         $net = self::NET;
+        $gross = "($net + IFNULL(i.base_tax_amount, 0))";
+        $refunded = self::REFUNDED;
+        $lostStatuses = $this->statusSource->getLostStatuses();
+        $lost = $lostStatuses
+            ? $connection->quoteInto('CASE WHEN o.status IN (?)', $lostStatuses)
+                . " THEN GREATEST($gross, $refunded) ELSE $refunded END"
+            : $refunded;
         $select = $this->reportProvider->selectOrders($connection, $filter, $utcStart, $utcEnd)
             ->join(
                 ['i' => $this->resource->getTableName('sales_order_item', 'sales')],
@@ -71,7 +89,9 @@ class ProductReportProvider
                 'name' => new \Zend_Db_Expr('MAX(i.name)'),
                 'qty' => new \Zend_Db_Expr('SUM(IFNULL(i.qty_ordered, 0))'),
                 'net' => new \Zend_Db_Expr("SUM($net)"),
-                'gross' => new \Zend_Db_Expr("SUM($net + IFNULL(i.base_tax_amount, 0))"),
+                'gross' => new \Zend_Db_Expr("SUM($gross)"),
+                'lost' => new \Zend_Db_Expr("-SUM($lost)"),
+                'kept' => new \Zend_Db_Expr("SUM($gross - ($lost))"),
             ])
             ->group(['is_gift', 'product_key']);
 
@@ -90,6 +110,9 @@ class ProductReportProvider
                 'qty' => round((float)$row['qty'], 4),
                 'net' => round((float)$row['net'], 4),
                 'gross' => round((float)$row['gross'], 4),
+                // + 0.0 turns -0.0 (nothing lost) into 0.0, so no "-0" in the exports.
+                'lost' => round((float)$row['lost'], 4) + 0.0,
+                'kept' => round((float)$row['kept'], 4),
             ];
             if ((int)$row['is_gift']) {
                 $gifts[] = $line;

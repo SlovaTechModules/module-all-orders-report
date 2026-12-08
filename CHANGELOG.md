@@ -12,6 +12,7 @@
   - Out of the box these are the statuses of the canceled and closed states. Choose them in Stores > Configuration > Sales > Sales > All Orders and Products Report > Statuses Whose Money Is Lost, for example to add a "payment failed" status assigned to another state.
   - The lost statuses are the red ones in the filter (before: the canceled ones).
 - The Refunded amount column is gone: its credit memos are in Lost or refunded. Exports change the same way.
+- All Ordered Products does the same after Value incl. VAT: **Lost or refunded** (the products' value incl. VAT, without the shipping) and **Value kept**, in the table, above it and in the exports.
 
 ## 1.3.1 – 2026-12-07
 

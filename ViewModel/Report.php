@@ -172,7 +172,11 @@ class Report implements ArgumentInterface
      */
     public function getHint(string $column): string
     {
-        return (string)($this->columns->getHints()[$column] ?? '');
+        $hints = $this->getPage() === self::PAGE_PRODUCTS
+            ? $this->columns->getProductHints()
+            : $this->columns->getHints();
+
+        return (string)($hints[$column] ?? '');
     }
 
     /**

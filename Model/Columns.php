@@ -45,7 +45,22 @@ class Columns
             'qty' => __('Units'),
             'net' => __('Value excl. VAT'),
             'gross' => __('Value incl. VAT'),
+            'lost' => __('Lost or refunded'),
+            'kept' => __('Value kept'),
         ];
+    }
+
+    /**
+     * Tooltips of the products page where they differ from the orders page's.
+     *
+     * @return array<string, Phrase>
+     */
+    public function getProductHints(): array
+    {
+        return [
+            'lost' => __('The whole value incl. VAT of the products of orders whose money is lost (canceled, failed, returned: chosen in the configuration), plus what credit memos refunded on the products of the other orders.'),
+            'kept' => __('Value incl. VAT minus what was lost or refunded. The same whether the lost statuses are ticked or not.'),
+        ] + $this->getHints();
     }
 
     /**
