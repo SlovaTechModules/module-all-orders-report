@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 – 2026-12-08
+
+- Unticked by default: every status whose money is not collected, not only the canceled ones.
+  - Out of the box these are the statuses of the canceled, closed (refunded), on hold, pending payment and payment review states, custom statuses included.
+  - Choose them yourself in Stores > Configuration > Sales > Sales > All Orders and Products Report > Statuses Left Out by Default.
+  - Upgrading changes the figures the report opens with when your store has orders in those states; tick them to see the figures as before.
+- A status added later counts in older links unless it is one of those left out by default (before: unless it was a canceled status).
+
 ## 1.3.1 – 2026-12-07
 
 - The filter lists every order status, not only those orders have now; a status no order has is grey, ticked like the others. Before, a short-lived status (such as a "received" status orders leave within the hour) could be missing from the form when you sent it, and later orders in that status were left out of the links made from that page (quick ranges, the other page, exports).

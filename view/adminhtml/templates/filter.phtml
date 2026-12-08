@@ -111,7 +111,7 @@ $tabs = $viewModel->getTabs();
             </label>
         <?php endforeach; ?>
         <p class="slova-sr__note">
-            <?= $escaper->escapeHtml(__('Canceled orders are left out unless you tick them. Nothing ticked means every status.')) ?>
+            <?= $escaper->escapeHtml(__('Canceled, unpaid and refunded orders are left out unless you tick them (Stores > Configuration > Sales > Sales > All Orders and Products Report). Nothing ticked means every status.')) ?>
         </p>
     </fieldset>
 </form>

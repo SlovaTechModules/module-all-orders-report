@@ -8,16 +8,35 @@ declare(strict_types=1);
 
 namespace Slova\SalesReport\Model;
 
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Config as OrderConfig;
 use Magento\Sales\Model\ResourceModel\Order\Status\CollectionFactory as StatusCollectionFactory;
 
 /**
- * Order statuses for the filter, and which of them mean "canceled".
+ * Order statuses for the filter, which of them mean "canceled", and which are left out by default.
  */
 class StatusSource
 {
+    /**
+     * Stores > Configuration > Sales > Sales > All Orders and Products Report: the statuses left
+     * out by default. Not set: the statuses of {@see UNCOLLECTED_STATES}. Saved empty: none.
+     */
+    public const XML_PATH_EXCLUDED = 'sales/slova_salesreport/excluded_statuses';
+
+    /**
+     * Order states whose money is not (or no longer) collected: canceled, refunded (closed), on hold,
+     * waiting for the payment, payment under review.
+     */
+    public const UNCOLLECTED_STATES = [
+        Order::STATE_CANCELED,
+        Order::STATE_CLOSED,
+        Order::STATE_HOLDED,
+        Order::STATE_PENDING_PAYMENT,
+        Order::STATE_PAYMENT_REVIEW,
+    ];
+
     /**
      * @var array<string, string>|null
      */
@@ -27,11 +46,13 @@ class StatusSource
      * @param StatusCollectionFactory $statusCollectionFactory
      * @param OrderConfig $orderConfig
      * @param ResourceConnection $resource
+     * @param ScopeConfigInterface $scopeConfig
      */
     public function __construct(
         private readonly StatusCollectionFactory $statusCollectionFactory,
         private readonly OrderConfig $orderConfig,
-        private readonly ResourceConnection $resource
+        private readonly ResourceConnection $resource,
+        private readonly ScopeConfigInterface $scopeConfig
     ) {
     }
 
@@ -119,12 +140,34 @@ class StatusSource
     }
 
     /**
-     * The default selection: every status except the canceled ones.
+     * Statuses left out of the default selection (unticked on the first visit).
+     *
+     * Set in the configuration; not set, the statuses of the states whose money is not collected.
+     *
+     * @return string[]
+     */
+    public function getExcludedStatuses(): array
+    {
+        $value = $this->scopeConfig->getValue(self::XML_PATH_EXCLUDED);
+        if ($value === null) {
+            $excluded = [];
+            foreach (self::UNCOLLECTED_STATES as $state) {
+                $excluded[] = array_map('strval', array_keys($this->orderConfig->getStateStatuses($state)));
+            }
+
+            return array_values(array_unique(array_merge($this->getCanceledStatuses(), ...$excluded)));
+        }
+
+        return array_values(array_filter(array_map('trim', explode(',', (string)$value)), 'strlen'));
+    }
+
+    /**
+     * The default selection: every status except the excluded ones.
      *
      * @return string[]
      */
     public function getDefaultStatuses(): array
     {
-        return array_values(array_diff(array_keys($this->getLabels()), $this->getCanceledStatuses()));
+        return array_values(array_diff(array_keys($this->getLabels()), $this->getExcludedStatuses()));
     }
 }

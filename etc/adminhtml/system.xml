@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Slova_SalesReport
+ * Copyright © Slova. All rights reserved.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="sales">
+            <group id="slova_salesreport" translate="label" sortOrder="900" showInDefault="1">
+                <label>All Orders and Products Report</label>
+                <field id="excluded_statuses" translate="label comment" type="multiselect" sortOrder="10"
+                       showInDefault="1" canRestore="1">
+                    <label>Statuses Left Out by Default</label>
+                    <source_model>Slova\SalesReport\Model\Config\Source\Statuses</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <comment>Unticked when the report opens; one tick brings them back. Never saved: the statuses of the canceled, closed (refunded), on hold, pending payment and payment review states. Saved with none selected: every status counts.</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

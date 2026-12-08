@@ -25,7 +25,7 @@ bin/magento cache:flush
 ```
 
 The package is `slova/module-all-orders-report` (the extension was called All Orders Report until 1.3.0); the Magento module inside it is `Slova_SalesReport`.
-Nothing to configure: open **Reports → Sales → All Orders**.
+Nothing to configure: open **Reports → Sales → All Orders**. To choose which statuses are unticked when the report opens, see [Statuses left out by default](#statuses-left-out-by-default).
 
 ## What it does
 
@@ -34,7 +34,7 @@ Nothing to configure: open **Reports → Sales → All Orders**.
 - **Per status and per payment method** for the same range.
 - **Per sales channel**: your own website and each marketplace whose orders are imported into Magento, as a table and as a filter on both pages (see [Sales channels](#sales-channels)).
 - **Net figures that add up** on every row: products without VAT (after discounts) + shipping without VAT + VAT = total, whether catalog prices include VAT or not.
-- **Canceled orders out by default**, one tick away. Every order status is listed, always in the same place; those no order has now are grey, and ticked like the others, so an order that reaches one later counts.
+- **Only money you collect, by default**: canceled, unpaid and refunded orders are unticked when the report opens, one tick away, and you choose which statuses that means. Every order status is listed, always in the same place; those no order has now are grey, so an order that reaches one later counts.
 - **Store-local days**, daylight saving changes included; a store view filter when there is more than one.
 - **CSV and Excel export** of what you are looking at.
 - **Per product**, on a second page with the same filter, the products given free apart (see [All Ordered Products](#all-ordered-products)).
@@ -85,6 +85,26 @@ Below it, **Given free** lists the products whose discount took their whole pric
 - Magento's own *Reports → Products → Ordered* counts every unit, given free or not, and has no values.
 
 Links above the filter switch between the two pages and keep the range and the statuses.
+
+## Statuses left out by default
+
+When the report opens, the statuses whose money is not collected are unticked, so the first figures you see are what the store actually sells. Out of the box these are the statuses of five Magento states:
+
+- `canceled`;
+- `closed` (refunded);
+- `holded` (on hold);
+- `pending_payment` (waiting for an online payment);
+- `payment_review` (a payment the gateway is still checking).
+
+Custom statuses you assigned to those states count with them.
+
+To choose them yourself, for example to also leave out pre-orders not shipped yet, go to **Stores → Configuration → Sales → Sales → All Orders and Products Report → Statuses Left Out by Default**:
+
+- Save a selection to use it instead of the states.
+- Save it with nothing selected and every status is ticked.
+- Tick *Use system value* to go back to the states.
+
+The setting only decides what is ticked when the page opens: any status is one tick away, and links you made earlier keep their own selection.
 
 ## Sales channels
 

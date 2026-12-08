@@ -15,7 +15,8 @@ use Magento\Store\Model\StoreManagerInterface;
 /**
  * Reads the report filter from the request; anything missing or malformed falls back to a default.
  *
- * Default: this month so far, by day, every status except the canceled ones, all store views,
+ * Default: this month so far, by day, every status except those whose money is not collected
+ * (canceled, unpaid, refunded; see {@see StatusSource::getExcludedStatuses()}), all store views,
  * every channel.
  */
 class FilterResolver
@@ -104,7 +105,7 @@ class FilterResolver
      * The filter lists only the statuses orders have, so a status can appear after the form was sent
      * (an order reaches a status no order had then). The form and the links carry the statuses it
      * showed ("shown"); a status missing from them counts, like in the default selection, unless it
-     * means canceled.
+     * is one the default selection leaves out.
      *
      * @param RequestInterface $request
      * @return string[]
@@ -123,10 +124,10 @@ class FilterResolver
 
         $shown = $this->codes($request->getParam('shown', []), $known);
         if ($shown) {
-            $canceled = $this->statusSource->getCanceledStatuses();
+            $excluded = $this->statusSource->getExcludedStatuses();
             foreach (array_keys($known) as $code) {
                 $code = (string)$code;
-                if (!in_array($code, $shown, true) && !in_array($code, $canceled, true)) {
+                if (!in_array($code, $shown, true) && !in_array($code, $excluded, true)) {
                     $statuses[] = $code;
                 }
             }

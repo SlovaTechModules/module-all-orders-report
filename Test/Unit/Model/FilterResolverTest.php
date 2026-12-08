@@ -20,11 +20,13 @@ use Slova\SalesReport\Model\StatusSource;
 class FilterResolverTest extends TestCase
 {
     /**
-     * Statuses orders have now: "received" appeared after the form was sent, "voided" is a canceled one.
+     * Statuses orders have now: "received" appeared after the form was sent, "voided" is a canceled one,
+     * "pending_payment" is left out by default without being canceled.
      */
     private const KNOWN = [
         'canceled' => 'Canceled',
         'complete' => 'Complete',
+        'pending_payment' => 'Pending Payment',
         'processing' => 'Processing',
         'received' => 'Received',
         'voided' => 'Voided',
@@ -43,6 +45,7 @@ class FilterResolverTest extends TestCase
         $statusSource = $this->createStub(StatusSource::class);
         $statusSource->method('getLabels')->willReturn(self::KNOWN);
         $statusSource->method('getCanceledStatuses')->willReturn(['canceled', 'voided']);
+        $statusSource->method('getExcludedStatuses')->willReturn(['canceled', 'pending_payment', 'voided']);
         $statusSource->method('getDefaultStatuses')->willReturn(['complete', 'processing', 'received']);
 
         $storeManager = $this->createStub(StoreManagerInterface::class);
@@ -72,12 +75,23 @@ class FilterResolverTest extends TestCase
         $this->assertSame(['complete', 'processing', 'received'], $statuses);
     }
 
+    public function testAnExcludedStatusThatAppearedLaterStaysOut(): void
+    {
+        $statuses = $this->statuses([
+            'applied' => 1,
+            'status' => ['complete', 'processing', 'received'],
+            'shown' => ['canceled', 'complete', 'processing', 'received', 'voided'],
+        ]);
+
+        $this->assertSame(['complete', 'processing', 'received'], $statuses);
+    }
+
     public function testAStatusUntickedInTheFormStaysOut(): void
     {
         $statuses = $this->statuses([
             'applied' => 1,
             'status' => ['complete'],
-            'shown' => ['canceled', 'complete', 'processing', 'received', 'voided'],
+            'shown' => ['canceled', 'complete', 'pending_payment', 'processing', 'received', 'voided'],
         ]);
 
         $this->assertSame(['complete'], $statuses);
